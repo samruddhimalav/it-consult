@@ -1,0 +1,3593 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ITConsultAdmin — Dynamic Dashboard with Firebase</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; scrollbar-width: none; }
+        *::-webkit-scrollbar { display: none; }
+        :root {
+            --ink: #07090f;
+            --deep: #0d1120;
+            --card: #121827;
+            --card2: #1a2235;
+            --gold: #c9a64a;
+            --gold2: #f0ce78;
+            --gold-dim: rgba(201,166,74,.12);
+            --gold-b: rgba(201,166,74,.22);
+            --white: #ffffff;
+            --muted: rgba(255,255,255,.52);
+            --border: rgba(255,255,255,.07);
+            --green: #22c55e;
+            --red: #ef4444;
+            --blue: #3b82f6;
+            --yellow: #eab308;
+            --sidebar: 260px;
+        }
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--ink);
+            color: var(--white);
+            display: flex;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(7,9,15,.95);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            backdrop-filter: blur(5px);
+        }
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid var(--border);
+            border-top-color: var(--gold);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        .auth-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--ink);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            overflow-y: auto;
+            padding: 20px;
+        }
+        .auth-box {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 30px;
+            width: 450px;
+            max-width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            scrollbar-width: thin;
+            scrollbar-color: var(--gold-dim) var(--card2);
+        }
+        .auth-box::-webkit-scrollbar {
+            width: 5px;
+        }
+        .auth-box::-webkit-scrollbar-track {
+            background: var(--card2);
+            border-radius: 10px;
+        }
+        .auth-box::-webkit-scrollbar-thumb {
+            background: var(--gold-dim);
+            border-radius: 10px;
+        }
+        .auth-box::-webkit-scrollbar-thumb:hover {
+            background: var(--gold-b);
+        }
+        
+        .auth-box .logo {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--gold);
+            margin-bottom: 20px;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            background: var(--card);
+            padding: 10px 0;
+            z-index: 11;
+            border-bottom: 1px solid var(--border);
+        }
+        .auth-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            background: var(--card2);
+            padding: 5px;
+            border-radius: 12px;
+            position: sticky;
+            top: 70px;
+            z-index: 10;
+        }
+        .auth-tab {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .auth-tab.active {
+            background: var(--gold);
+            color: var(--ink);
+        }
+        .auth-tab:not(.active) {
+            color: var(--muted);
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            color: var(--muted);
+            font-size: 0.85rem;
+            margin-bottom: 5px;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            background: var(--card2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--white);
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.95rem;
+            transition: all 0.2s;
+        }
+        .form-group textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: var(--gold);
+        }
+        .form-group input.error {
+            border-color: var(--red);
+        }
+        .error-message {
+            color: var(--red);
+            font-size: 0.7rem;
+            margin-top: 3px;
+            display: block;
+        }
+        .auth-btn {
+            width: 100%;
+            padding: 14px;
+            background: var(--gold);
+            border: none;
+            border-radius: 8px;
+            color: var(--ink);
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 10px;
+        }
+        .auth-btn:hover {
+            background: var(--gold2);
+            transform: translateY(-2px);
+        }
+        .auth-footer {
+            text-align: center;
+            margin-top: 15px;
+            color: var(--muted);
+            font-size: 0.9rem;
+            padding-bottom: 10px;
+        }
+        .auth-footer a {
+            color: var(--gold);
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .password-strength {
+            margin-top: 8px;
+            height: 4px;
+            background: var(--border);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        .strength-bar {
+            height: 100%;
+            width: 0;
+            transition: all 0.3s;
+        }
+        .strength-text {
+            font-size: 0.7rem;
+            margin-top: 4px;
+            color: var(--muted);
+        }
+        
+        /* Fixed Sidebar Styles */
+        .admin-side {
+            width: var(--sidebar);
+            background: var(--deep);
+            border-right: 1px solid var(--border);
+            padding: 2rem 1.2rem;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            overflow-y: auto;
+            z-index: 1000;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.3);
+        }
+        
+        .logo {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--gold);
+            margin-bottom: 2.5rem;
+            display: flex;
+            align-items: center;
+        }
+        .logo img {
+            height: 35px;
+            width: auto;
+            margin-right: 5px;
+        }
+        .logo em { color: var(--white); font-style: normal; }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: 10px;
+            color: var(--muted);
+            font-size: 0.95rem;
+            font-weight: 500;
+            margin-bottom: 4px;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .nav-item i { width: 22px; }
+        .nav-item.active {
+            background: var(--gold-dim);
+            border: 1px solid var(--gold-b);
+            color: var(--gold);
+        }
+        .nav-item:hover:not(.active) {
+            background: rgba(255,255,255,0.03);
+            color: var(--white);
+        }
+        .admin-side hr {
+            border: none;
+            border-top: 1px solid var(--border);
+            margin: 1.8rem 0 1.2rem;
+        }
+        
+        /* Main Content Area - Scrollable */
+        .admin-main {
+            margin-left: var(--sidebar);
+            flex: 1;
+            padding: 2rem 2.5rem;
+            background: var(--ink);
+            height: 100vh;
+            overflow-y: auto;
+            overflow-x: hidden;
+            position: relative;
+            z-index: 1;
+        }
+        
+        /* Top Bar */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .top-bar h1 {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            flex-wrap: wrap;
+            line-height: 1.15;
+        }
+        .top-bar h1 span {
+            word-break: break-word;
+        }
+        
+        .admin-profile {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 50px;
+            padding: 5px 15px 5px 5px;
+            cursor: pointer;
+        }
+        .admin-avatar {
+            width: 40px;
+            height: 40px;
+            background: var(--gold-dim);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--gold);
+        }
+        .admin-name {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        .admin-role {
+            font-size: 0.7rem;
+            color: var(--gold);
+        }
+        
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.2rem;
+            margin-bottom: 2.2rem;
+        }
+        .stat-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.2rem;
+            transition: all 0.2s;
+        }
+        .stat-card:hover { border-color: var(--gold-b); }
+        .stat-title {
+            color: var(--muted);
+            font-size: 0.8rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+        .stat-number {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: var(--gold);
+        }
+        .stat-desc {
+            color: var(--muted);
+            font-size: 0.8rem;
+            margin-top: 5px;
+        }
+        
+        /* Section Cards */
+        .section-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 1.6rem;
+            margin-bottom: 2rem;
+        }
+        
+        /* Section Headers */
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 0.8rem;
+        }
+        .section-header h2 {
+            min-width: 0;
+            line-height: 1.15;
+        }
+        
+        .filter-bar {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .filter-select {
+            background: var(--card2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 12px;
+            color: var(--white);
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.85rem;
+        }
+        .btn-small {
+            background: var(--gold-dim);
+            border: 1px solid var(--gold-b);
+            border-radius: 10px;
+            padding: 9px 16px;
+            color: var(--gold);
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+            white-space: nowrap;
+            font-weight: 600;
+        }
+        .btn-small:hover {
+            background: var(--gold);
+            color: var(--ink);
+            transform: translateY(-1px);
+        }
+        
+        /* Enhanced Action Buttons */
+        .action-buttons {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        
+        .btn-accept, .btn-reject, .btn-hold, .btn-resume, .btn-shortlist, .btn-review, .btn-read, .btn-reply {
+            padding: 6px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            margin: 2px;
+            transition: all 0.2s;
+            white-space: nowrap;
+            border: none;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .btn-accept {
+            background: rgba(34,197,94,0.1);
+            border: 1px solid rgba(34,197,94,0.3);
+            color: var(--green);
+        }
+        .btn-accept:hover {
+            background: var(--green);
+            color: var(--white);
+        }
+        
+        .btn-reject {
+            background: rgba(239,68,68,0.1);
+            border: 1px solid rgba(239,68,68,0.3);
+            color: var(--red);
+        }
+        .btn-reject:hover {
+            background: var(--red);
+            color: var(--white);
+        }
+        
+        .btn-hold {
+            background: rgba(234,179,8,0.1);
+            border: 1px solid rgba(234,179,8,0.3);
+            color: var(--yellow);
+        }
+        .btn-hold:hover {
+            background: var(--yellow);
+            color: var(--ink);
+        }
+        
+        .btn-resume {
+            background: rgba(59,130,246,0.1);
+            border: 1px solid rgba(59,130,246,0.3);
+            color: var(--blue);
+        }
+        .btn-resume:hover {
+            background: var(--blue);
+            color: var(--white);
+        }
+        
+        .btn-shortlist {
+            background: rgba(168,85,247,0.1);
+            border: 1px solid rgba(168,85,247,0.3);
+            color: #a855f7;
+        }
+        .btn-shortlist:hover {
+            background: #a855f7;
+            color: var(--white);
+        }
+        
+        .btn-review {
+            background: rgba(236,72,153,0.1);
+            border: 1px solid rgba(236,72,153,0.3);
+            color: #ec4899;
+        }
+        .btn-review:hover {
+            background: #ec4899;
+            color: var(--white);
+        }
+        
+        .btn-read {
+            background: rgba(59,130,246,0.1);
+            border: 1px solid rgba(59,130,246,0.3);
+            color: var(--blue);
+        }
+        .btn-read:hover {
+            background: var(--blue);
+            color: var(--white);
+        }
+        
+        .btn-reply {
+            background: rgba(34,197,94,0.1);
+            border: 1px solid rgba(34,197,94,0.3);
+            color: var(--green);
+        }
+        .btn-reply:hover {
+            background: var(--green);
+            color: var(--white);
+        }
+        
+        .action-icon {
+            color: var(--muted);
+            margin: 0 5px;
+            cursor: pointer;
+            transition: color 0.2s;
+            font-size: 1rem;
+        }
+        .action-icon:hover { color: var(--gold); }
+        
+        /* Table Styles */
+        .table-responsive {
+            overflow-x: auto;
+            overflow-y: auto;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            max-height: 500px;
+            background: rgba(255,255,255,0.02);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.03);
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        
+        #contactsTable { min-width: 1580px; }
+        
+        #applicationsTable {
+            min-width: 1500px;
+        }
+        
+        #bookingsTable { min-width: 1360px; }
+        
+        #activityLogTable {
+            min-width: 800px;
+        }
+        
+        #emailLogsTable {
+            min-width: 1000px;
+        }
+        
+        th {
+            text-align: left;
+            padding: 1rem;
+            background: rgba(26,34,53,0.96);
+            color: var(--muted);
+            font-weight: 600;
+            font-size: 0.75rem;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+            color: rgba(255,255,255,0.84);
+            vertical-align: top;
+        }
+        tr:last-child td { border-bottom: none; }
+        tbody tr:nth-child(even) td { background: rgba(255,255,255,0.015); }
+        tr:hover td { background: rgba(201,166,74,0.05); }
+        
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 50px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            display: inline-block;
+        }
+        .status-pending { background: rgba(234,179,8,0.1); color: var(--yellow); border: 1px solid rgba(234,179,8,0.3); }
+        .status-accepted { background: rgba(34,197,94,0.1); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+        .status-rejected { background: rgba(239,68,68,0.1); color: var(--red); border: 1px solid rgba(239,68,68,0.3); }
+        .status-hold { background: rgba(234,179,8,0.1); color: var(--yellow); border: 1px solid rgba(234,179,8,0.3); }
+        .status-completed { background: rgba(59,130,246,0.1); color: #3b82f6; border: 1px solid rgba(59,130,246,0.3); }
+        .status-new { background: var(--gold-dim); color: var(--gold); border: 1px solid var(--gold-b); }
+        .status-read { background: rgba(59,130,246,0.12); color: #3b82f6; border: 1px solid rgba(59,130,246,0.3); }
+        .status-reviewed { background: rgba(236,72,153,0.1); color: #ec4899; border: 1px solid rgba(236,72,153,0.3); }
+        .status-shortlisted { background: rgba(168,85,247,0.1); color: #a855f7; border: 1px solid rgba(168,85,247,0.3); }
+        .status-replied { background: rgba(34,197,94,0.1); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+        
+        /* Domain Badge */
+        .domain-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            background: var(--gold-dim);
+            color: var(--gold);
+            border: 1px solid var(--gold-b);
+        }
+        
+        /* Modal Styles */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.9);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            backdrop-filter: blur(8px);
+        }
+        
+        .modal-content {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 25px;
+            width: 600px;
+            max-width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            position: relative;
+            z-index: 2001;
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        
+        .modal-header h3 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.5rem;
+            color: var(--gold);
+            margin: 0;
+            line-height: 1.1;
+            min-width: 0;
+        }
+        
+        .close-modal {
+            background: none;
+            border: none;
+            color: var(--muted);
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        .close-modal:hover {
+            color: var(--gold);
+        }
+        
+        .details-view {
+            padding: 20px 0;
+        }
+        
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .detail-item {
+            background: var(--card2);
+            border-radius: 10px;
+            padding: 12px;
+            border-left: 3px solid var(--gold);
+        }
+        
+        .detail-label {
+            color: var(--muted);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 5px;
+        }
+        
+        .detail-value {
+            color: var(--white);
+            font-size: 0.95rem;
+            word-break: break-word;
+        }
+        
+        .quick-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 20px 0;
+            padding: 15px;
+            background: var(--card2);
+            border-radius: 12px;
+        }
+        
+        .reason-text {
+            background: var(--card2);
+            padding: 8px;
+            border-radius: 6px;
+            margin-top: 5px;
+            font-size: 0.8rem;
+            color: var(--muted);
+            border-left: 3px solid var(--gold);
+            max-width: 200px;
+            word-break: break-word;
+        }
+        
+        .slots-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+        
+        .slot-card {
+            background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 18px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 14px 35px rgba(0,0,0,.18);
+        }
+        .slot-card:hover {
+            border-color: var(--gold-b);
+            transform: translateY(-2px);
+        }
+        .slot-card .slot-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .slot-card .slot-date {
+            font-weight: 600;
+            color: var(--gold);
+        }
+        .slot-card .slot-count {
+            font-size: 0.75rem;
+            padding: 3px 8px;
+            border-radius: 50px;
+        }
+        .slot-card .slot-times {
+            font-size: 0.8rem;
+            color: var(--muted);
+            margin-top: 8px;
+            line-height: 1.7;
+        }
+        .slot-modal-content {
+            max-width: 460px !important;
+        }
+        .slot-modal-note {
+            background: rgba(255,255,255,.03);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+            color: var(--muted);
+            font-size: .76rem;
+            line-height: 1.5;
+        }
+        .slot-modal-note strong {
+            color: var(--gold);
+            display: block;
+            margin-bottom: 3px;
+            font-size: .75rem;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+        }
+
+        .cal-nav-btn {
+            background: var(--card2);
+            border: 1px solid var(--border);
+            color: var(--white);
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        .cal-nav-btn:hover {
+            border-color: var(--gold);
+            color: var(--gold);
+        }
+
+        .time-input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+            background: rgba(255,255,255,.03);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 8px;
+        }
+        .time-input-group input[type="time"],
+        .time-input-group select {
+            padding: 8px 10px;
+            background: var(--card2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--white);
+        }
+        .time-input-group input[type="time"] {
+            flex: 1;
+            min-width: 140px;
+        }
+        .time-period-select {
+            min-width: 84px;
+        }
+        .remove-time-btn {
+            background: var(--red);
+            border: none;
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--card2);
+            border: 1px solid var(--gold-b);
+            border-radius: 10px;
+            padding: 12px 20px;
+            color: var(--white);
+            z-index: 5000;
+            animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .resume-viewer {
+            width: 800px !important;
+            max-width: 95vw !important;
+        }
+        .resume-frame {
+            width: 100%;
+            height: 500px;
+            border: none;
+            background: var(--white);
+            border-radius: 8px;
+        }
+        .resume-download-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--gold);
+            color: var(--ink);
+            padding: 10px 20px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+            margin-top: 15px;
+            transition: all 0.2s;
+        }
+        .resume-download-btn:hover {
+            background: var(--gold2);
+            transform: translateY(-2px);
+        }
+
+        @media (max-width: 768px) {
+            :root {
+                --sidebar: 80px;
+            }
+            
+            .admin-side .logo span,
+            .admin-side .nav-item span {
+                display: none;
+            }
+            
+            .admin-side .logo {
+                justify-content: center;
+            }
+            
+            .admin-side .nav-item {
+                justify-content: center;
+                padding: 12px 0;
+            }
+            
+            .admin-side .nav-item i {
+                margin: 0;
+            }
+            
+            .admin-main {
+                padding: 1rem;
+            }
+            
+            .stats-row {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .details-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+    </div>
+
+    <!-- Auth Container (Login + Signup) -->
+    <div class="auth-container" id="authContainer">
+        <div class="auth-box">
+            <div class="logo">
+                <img src="logo.jpeg" style="height: 30px; width: auto; margin-right: 10px;" alt="Logo">ITConsult<em>Admin</em>
+            </div>
+            
+            <div class="auth-tabs">
+                <div class="auth-tab active" onclick="switchAuthTab('login')" id="loginTab">Login</div>
+                <div class="auth-tab" onclick="switchAuthTab('signup')" id="signupTab">Sign Up</div>
+            </div>
+
+            <!-- Login Form -->
+            <div id="loginForm">
+                <div class="form-group">
+                    <label><i class="fas fa-envelope"></i> Email</label>
+                    <input type="email" id="loginEmail" placeholder="Enter your email">
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-lock"></i> Password</label>
+                    <input type="password" id="loginPassword" placeholder="Enter password">
+                </div>
+                <button class="auth-btn" onclick="handleLogin()">
+                    <i class="fas fa-sign-in-alt"></i> Login to Dashboard
+                </button>
+                <div class="auth-footer">
+                    Don't have an account? <a onclick="switchAuthTab('signup')">Sign up</a>
+                </div>
+            </div>
+
+            <!-- Signup Form -->
+            <div id="signupForm" style="display: none;">
+                <div class="form-group">
+                    <label><i class="fas fa-user"></i> Full Name *</label>
+                    <input type="text" id="signupFullName" placeholder="Enter your full name">
+                    <span class="error-message" id="error-fullname"></span>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-envelope"></i> Email *</label>
+                    <input type="email" id="signupEmail" placeholder="Enter email address">
+                    <span class="error-message" id="error-email"></span>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-user-circle"></i> Username *</label>
+                    <input type="text" id="signupUsername" placeholder="Choose a username">
+                    <span class="error-message" id="error-username"></span>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-lock"></i> Password *</label>
+                    <input type="password" id="signupPassword" onkeyup="checkPasswordStrength()" placeholder="Create a strong password">
+                    <div class="password-strength">
+                        <div class="strength-bar" id="strengthBar"></div>
+                    </div>
+                    <span class="strength-text" id="strengthText"></span>
+                    <span class="error-message" id="error-password"></span>
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-lock"></i> Confirm Password *</label>
+                    <input type="password" id="signupConfirmPassword" placeholder="Confirm your password">
+                    <span class="error-message" id="error-confirm"></span>
+                </div>
+                <button class="auth-btn" onclick="handleSignup()">
+                    <i class="fas fa-user-plus"></i> Create Account
+                </button>
+                <div class="auth-footer">
+                    Already have an account? <a onclick="switchAuthTab('login')">Login</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="admin-side" id="sidebar" style="display: none;">
+        <div class="logo">
+           <img src="logo.jpeg" alt="Logo"> ITConsult<em>Admin</em>
+        </div>
+        <div class="nav-item active" onclick="showSection('dashboard')">
+            <i class="fas fa-chart-pie"></i> <span>Dashboard</span>
+        </div>
+        <div class="nav-item" onclick="showSection('contacts')">
+            <i class="fas fa-handshake"></i> <span>Book Consultant</span>
+            <span style="margin-left: auto; background: var(--red); color: white; padding: 2px 8px; border-radius: 50px; font-size: 0.7rem;" id="contactBadge">0</span>
+        </div>
+        <div class="nav-item" onclick="showSection('applications')">
+            <i class="fas fa-briefcase"></i> <span>Job applications</span>
+            <span style="margin-left: auto; background: var(--red); color: white; padding: 2px 8px; border-radius: 50px; font-size: 0.7rem;" id="appBadge">0</span>
+        </div>
+        <div class="nav-item" onclick="showSection('bookings')">
+            <i class="fas fa-calendar-check"></i> <span>Appointments</span>
+            <span style="margin-left: auto; background: var(--red); color: white; padding: 2px 8px; border-radius: 50px; font-size: 0.7rem;" id="bookingBadge">0</span>
+        </div>
+        <div class="nav-item" onclick="showSection('emailLogs')">
+            <i class="fas fa-envelope"></i> <span>Email Logs</span>
+            <span style="margin-left: auto; background: var(--blue); color: white; padding: 2px 8px; border-radius: 50px; font-size: 0.7rem;" id="emailBadge">0</span>
+        </div>
+        <hr>
+        <div class="nav-item" onclick="showProfileModal()">
+            <i class="fas fa-user-circle"></i> <span>My Profile</span>
+        </div>
+        <div class="nav-item" onclick="logout()">
+            <i class="fas fa-sign-out-alt"></i> <span>Logout</span>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="admin-main" id="mainContent" style="display: none;">
+        <div class="top-bar">
+            <h1><img src="logo.jpeg" style="height: 30px; width: auto; margin-right: 10px;" alt="Logo"> <span id="pageTitle">Dashboard</span></h1>
+            <div class="admin-profile" onclick="showProfileModal()">
+                <div class="admin-avatar">
+                    <i class="fas fa-user-tie"></i>
+                </div>
+                <div>
+                    <div class="admin-name" id="adminName">Admin</div>
+                    <div class="admin-role" id="adminRole">admin</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Section -->
+        <div id="dashboardSection">
+            <div class="stats-row" id="statsContainer">
+                <!-- Stats will be populated dynamically -->
+            </div>
+
+            <div class="section-card">
+                <div class="section-header">
+                    <h2><i class="fas fa-clock"></i> Recent Activity</h2>
+                </div>
+                <div class="table-responsive">
+                    <table id="activityLogTable">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Type</th>
+                                <th>Name</th>
+                                <th>Details</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="activityLogTableBody">
+                            <tr><td colspan="5" style="text-align: center;">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Book Consultant Section -->
+        <div id="contactsSection" style="display: none;">
+            <div class="section-card">
+                <div class="section-header">
+                    <h2><i class="fas fa-handshake"></i> Book Consultant</h2>
+                    <div class="filter-bar">
+                        <select class="filter-select" id="contactFilter" onchange="loadContacts()">
+                            <option value="">All status</option>
+                            <option value="new">New</option>
+                            <option value="read">Read</option>
+                            <option value="replied">Replied</option>
+                        </select>
+                        <button class="btn-small" onclick="exportContacts()"><i class="fas fa-download"></i> Export</button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table id="contactsTable">
+                        <thead>
+                             <tr>
+                                 <th>Date</th>
+                                 <th>Name</th>
+                                 <th>Email</th>
+                                 <th>Phone</th>
+                                 <th>Company</th>
+                                 <th>Service</th>
+                                 <th>Budget</th>
+                                 <th>Appointment Date</th>
+                                 <th>Appointment Time</th>
+                                 <th>Message</th>
+                                 <th>Status</th>
+                                 <th>Admin Reply</th>
+                                 <th>Actions</th>
+                             </tr>
+                        </thead>
+                        <tbody id="contactsTableBody">
+                            <tr><td colspan="13" style="text-align: center;">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Applications Section with Resume View -->
+        <div id="applicationsSection" style="display: none;">
+            <div class="section-card">
+                <div class="section-header">
+                    <h2><i class="fas fa-briefcase"></i> Job Applications</h2>
+                    <div class="filter-bar">
+                        <select class="filter-select" id="applicationFilter" onchange="loadApplications()">
+                            <option value="">All status</option>
+                            <option value="new">New</option>
+                            <option value="reviewed">Reviewed</option>
+                            <option value="shortlisted">Shortlisted</option>
+                            <option value="accepted">Accepted</option>
+                            <option value="rejected">Rejected</option>
+                        </select>
+                        <button class="btn-small" onclick="exportApplications()"><i class="fas fa-download"></i> Export</button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table id="applicationsTable">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Phone</th>
+                                <th>Position</th>
+                                <th>Department</th>
+                                <th>Experience</th>
+                                <th>Resume</th>
+                                <th>Domain</th>
+                                <th>Status</th>
+                                <th>Admin Notes</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="applicationsTableBody">
+                            <tr><td colspan="12" style="text-align: center;">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Appointments Section -->
+        <div id="bookingsSection" style="display: none;">
+            <!-- Slot Management Card -->
+            <div class="section-card">
+                <div class="section-header">
+                    <h2><i class="fas fa-clock"></i> Manage Available Slots</h2>
+                    <button class="btn-small" onclick="showAddSlotModal()">
+                        <i class="fas fa-plus"></i> Add Time Slot
+                    </button>
+                </div>
+                
+                <!-- Month Selector -->
+                <div style="display: flex; gap: 10px; margin-bottom: 20px; align-items: center;">
+                    <button class="cal-nav-btn" onclick="changeSlotMonth(-1)">‹</button>
+                    <h3 id="slotMonthYear" style="flex: 1; text-align: center;">March 2026</h3>
+                    <button class="cal-nav-btn" onclick="changeSlotMonth(1)">›</button>
+                </div>
+                
+                <!-- Available Slots Grid -->
+                <div id="slotsManagement" class="slots-grid">
+                    <!-- Dynamically populated -->
+                </div>
+            </div>
+
+            <!-- Bookings List Card -->
+            <div class="section-card">
+                <div class="section-header">
+                    <h2><i class="fas fa-calendar-check"></i> Appointment Bookings</h2>
+                    <div class="filter-bar">
+                        <select class="filter-select" id="bookingFilter" onchange="loadBookings()">
+                            <option value="">All status</option>
+                            <option value="pending">Pending</option>
+                            <option value="accepted">Accepted</option>
+                            <option value="rejected">Rejected</option>
+                            <option value="hold">On Hold</option>
+                            <option value="completed">Completed</option>
+                        </select>
+                        <button class="btn-small" onclick="exportBookings()"><i class="fas fa-download"></i> Export</button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table id="bookingsTable">
+                        <thead>
+                             <tr>
+                                 <th>Date</th>
+                                 <th>Name</th>
+                                 <th>Email</th>
+                                 <th>Phone</th>
+                                 <th>Company</th>
+                                 <th>Appointment Date</th>
+                                 <th>Appointment Time</th>
+                                 <th>Message</th>
+                                 <th>Status</th>
+                                 <th>Admin Reason</th>
+                                 <th>Actions</th>
+                             </tr>
+                        </thead>
+                        <tbody id="bookingsTableBody">
+                            <tr><td colspan="10" style="text-align: center;">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Email Logs Section -->
+        <div id="emailLogsSection" style="display: none;">
+            <div class="section-card">
+                <div class="section-header">
+                    <h2><i class="fas fa-envelope"></i> Email Notification Logs</h2>
+                    <div class="filter-bar">
+                        <select class="filter-select" id="emailLogFilter" onchange="loadEmailLogs()">
+                            <option value="">All</option>
+                            <option value="sent">Sent</option>
+                            <option value="failed">Failed</option>
+                            <option value="pending">Pending</option>
+                        </select>
+                        <button class="btn-small" onclick="retryFailedEmails()"><i class="fas fa-redo"></i> Retry Failed</button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table id="emailLogsTable">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Template</th>
+                                <th>Recipient</th>
+                                <th>Type</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="emailLogsTableBody">
+                            <tr><td colspan="6" style="text-align: center;">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profile Modal -->
+    <div class="modal" id="profileModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-user-circle"></i> My Profile</h3>
+                <button class="close-modal" onclick="closeProfileModal()"><i class="fas fa-times"></i></button>
+            </div>
+            
+            <div class="form-group">
+                <label>Full Name</label>
+                <input type="text" id="profileFullName" placeholder="Enter full name">
+            </div>
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="profileEmail" placeholder="Enter email" readonly disabled style="background: rgba(255,255,255,0.1);">
+            </div>
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" id="profileUsername" readonly disabled style="background: rgba(255,255,255,0.1);">
+            </div>
+            
+            <hr style="border-color: var(--border); margin: 15px 0;">
+            
+            <h4>Change Password</h4>
+            <div class="form-group">
+                <label>Current Password</label>
+                <input type="password" id="currentPassword" placeholder="Enter current password">
+            </div>
+            <div class="form-group">
+                <label>New Password</label>
+                <input type="password" id="newPassword" placeholder="Enter new password">
+            </div>
+            <div class="form-group">
+                <label>Confirm New Password</label>
+                <input type="password" id="confirmNewPassword" placeholder="Confirm new password">
+            </div>
+            
+            <div style="display: flex; gap: 10px; margin-top: 15px;">
+                <button class="btn-small" style="flex: 1;" onclick="updateProfile()">Update Profile</button>
+                <button class="btn-small" style="flex: 1; background: var(--gold); color: var(--ink);" onclick="changePassword()">Change Password</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Slot Modal -->
+    <div class="modal" id="addSlotModal">
+        <div class="modal-content slot-modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-plus-circle"></i> Add Available Slots</h3>
+                <button class="close-modal" onclick="closeAddSlotModal()"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="slot-modal-note">
+                <strong>Schedule Builder</strong>
+                Pick a date, add times, save.
+            </div>
+            
+            <div class="form-group">
+                <label>Select Date *</label>
+                <input type="date" id="slotDate" min="2024-01-01">
+            </div>
+            
+            <div class="form-group">
+                <label>Available Time Slots *</label>
+                <div id="timeSlotsContainer"></div>
+                <button class="btn-small" style="margin-top: 8px; padding: 8px 12px;" type="button" onclick="addTimeSlotField()">
+                    <i class="fas fa-plus"></i> Add Time
+                </button>
+            </div>
+            
+            <div style="display: flex; gap: 10px; margin-top: 14px;">
+                <button class="btn-small" style="flex: 1;" onclick="closeAddSlotModal()">Cancel</button>
+                <button class="btn-small" style="flex: 1; background: var(--gold); color: var(--ink);" onclick="saveAvailableSlots()">
+                    Save Slots
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Slots Modal -->
+    <div class="modal" id="editSlotModal">
+        <div class="modal-content slot-modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-edit"></i> Edit Available Slots</h3>
+                <button class="close-modal" onclick="closeEditSlotModal()"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="slot-modal-note">
+                <strong>Availability Editor</strong>
+                Update, add, or remove times for the selected date. Changes appear immediately on the public booking forms.
+            </div>
+            
+            <div id="editSlotDate" style="color: var(--gold); margin-bottom: 15px; font-weight: 600;"></div>
+            
+            <div class="form-group">
+                <label>Available Time Slots</label>
+                <div id="editTimeSlotsContainer"></div>
+                <button class="btn-small" style="margin-top: 10px;" type="button" onclick="addEditTimeSlotField()">
+                    <i class="fas fa-plus"></i> Add Time Slot
+                </button>
+            </div>
+            
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button class="btn-small" style="flex: 1;" onclick="closeEditSlotModal()">Cancel</button>
+                <button class="btn-small" style="flex: 1; background: var(--gold); color: var(--ink);" onclick="updateAvailableSlots()">
+                    Update Slots
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reply Modal for Consultant Bookings -->
+    <div class="modal" id="replyModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-reply"></i> Reply to Consultant Booking</h3>
+                <button class="close-modal" onclick="closeReplyModal()"><i class="fas fa-times"></i></button>
+            </div>
+            
+            <div style="background: var(--card2); padding: 15px; border-radius: 10px; margin-bottom: 20px;">
+                <p><strong>To:</strong> <span id="replyEmail"></span></p>
+                <p><strong>Name:</strong> <span id="replyName"></span></p>
+                <p><strong>Original Message:</strong> <span id="replyOriginalMessage" style="color: var(--muted);"></span></p>
+            </div>
+            
+            <div class="form-group">
+                <label>Your Reply *</label>
+                <textarea id="replyMessage" rows="6" placeholder="Type your reply here..."></textarea>
+            </div>
+            
+            <div style="display: flex; gap: 10px; margin-top: 15px;">
+                <button class="btn-small" style="flex: 1;" onclick="closeReplyModal()">Cancel</button>
+                <button class="btn-small" style="flex: 1; background: var(--gold); color: var(--ink);" onclick="sendReply()">Send Reply</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Notes Modal -->
+    <div class="modal" id="notesModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-sticky-note"></i> Add Admin Notes</h3>
+                <button class="close-modal" onclick="closeNotesModal()"><i class="fas fa-times"></i></button>
+            </div>
+            
+            <div style="background: var(--card2); padding: 15px; border-radius: 10px; margin-bottom: 20px;">
+                <p><strong>Applicant:</strong> <span id="applicantName"></span></p>
+                <p><strong>Position:</strong> <span id="applicantPosition"></span></p>
+            </div>
+            
+            <div class="form-group">
+                <label>Admin Notes *</label>
+                <textarea id="adminNotes" rows="6" placeholder="Add your notes about this applicant..."></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label>Update Status</label>
+                <select id="notesStatusSelect">
+                    <option value="reviewed">Reviewed</option>
+                    <option value="shortlisted">Shortlisted</option>
+                    <option value="accepted">Accepted</option>
+                    <option value="rejected">Rejected</option>
+                </select>
+            </div>
+            
+            <div style="display: flex; gap: 10px; margin-top: 15px;">
+                <button class="btn-small" style="flex: 1;" onclick="closeNotesModal()">Cancel</button>
+                <button class="btn-small" style="flex: 1; background: var(--gold); color: var(--ink);" onclick="saveNotes()">Save Notes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reason Modal for Appointments -->
+    <div class="modal" id="reasonModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-comment"></i> Add Reason</h3>
+                <button class="close-modal" onclick="closeReasonModal()"><i class="fas fa-times"></i></button>
+            </div>
+            <p style="color: var(--muted); margin-bottom: 15px;">Please provide a reason for this action:</p>
+            
+            <div class="form-group">
+                <label>Reason *</label>
+                <textarea id="reasonText" rows="4" placeholder="Enter your reason here..."></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label>Action</label>
+                <select id="actionSelect">
+                    <option value="accept">Accept</option>
+                    <option value="reject">Reject</option>
+                    <option value="hold">Hold</option>
+                    <option value="completed">Complete</option>
+                </select>
+            </div>
+            
+            <div style="display: flex; gap: 10px; margin-top: 15px;">
+                <button class="btn-small" style="flex: 1;" onclick="closeReasonModal()">Cancel</button>
+                <button class="btn-small" style="flex: 1; background: var(--gold); color: var(--ink);" onclick="submitReason()">Submit</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Resume Viewer Modal -->
+    <div class="modal" id="resumeModal">
+        <div class="modal-content resume-viewer">
+            <div class="modal-header">
+                <h3><i class="fas fa-file-pdf"></i> Resume Viewer</h3>
+                <button class="close-modal" onclick="closeResumeModal()"><i class="fas fa-times"></i></button>
+            </div>
+            <div id="resumeContent">
+                <iframe id="resumeFrame" class="resume-frame" src=""></iframe>
+                <div style="text-align: center; margin-top: 15px;">
+                    <a id="resumeDownloadLink" class="resume-download-btn" download>
+                        <i class="fas fa-download"></i> Download Resume
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Details View Modal -->
+    <div class="modal" id="detailsModal">
+        <div class="modal-content" style="width: 700px;">
+            <div class="modal-header">
+                <h3 id="detailsModalTitle">Details</h3>
+                <button class="close-modal" onclick="closeDetailsModal()"><i class="fas fa-times"></i></button>
+            </div>
+            <div id="detailsModalContent" class="details-view"></div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== GLOBAL UI FUNCTIONS ====================
+        
+        function showLoading(show) {
+            document.getElementById('loadingOverlay').style.display = show ? 'flex' : 'none';
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : 'info-circle'}" style="color: ${type === 'success' ? 'var(--green)' : 'var(--blue)'}; margin-right: 8px;"></i>${message}`;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        function switchAuthTab(tab) {
+            document.getElementById('loginTab').classList.toggle('active', tab === 'login');
+            document.getElementById('signupTab').classList.toggle('active', tab === 'signup');
+            document.getElementById('loginForm').style.display = tab === 'login' ? 'block' : 'none';
+            document.getElementById('signupForm').style.display = tab === 'signup' ? 'block' : 'none';
+        }
+
+        function checkPasswordStrength() {
+            const password = document.getElementById('signupPassword').value;
+            const strengthBar = document.getElementById('strengthBar');
+            const strengthText = document.getElementById('strengthText');
+            
+            let strength = 0;
+            if (password.length >= 8) strength++;
+            if (password.match(/[a-z]+/)) strength++;
+            if (password.match(/[A-Z]+/)) strength++;
+            if (password.match(/[0-9]+/)) strength++;
+            if (password.match(/[$@#&!]+/)) strength++;
+            
+            strengthBar.style.width = (strength / 5 * 100) + '%';
+            
+            if (strength <= 2) {
+                strengthBar.style.background = 'var(--red)';
+                strengthText.textContent = 'Weak password';
+                strengthText.style.color = 'var(--red)';
+            } else if (strength <= 4) {
+                strengthBar.style.background = 'var(--gold)';
+                strengthText.textContent = 'Medium password';
+                strengthText.style.color = 'var(--gold)';
+            } else {
+                strengthBar.style.background = 'var(--green)';
+                strengthText.textContent = 'Strong password';
+                strengthText.style.color = 'var(--green)';
+            }
+        }
+
+        function validateSignupForm() {
+            let isValid = true;
+            
+            document.querySelectorAll('#signupForm .error-message').forEach(el => el.textContent = '');
+            
+            const fullName = document.getElementById('signupFullName').value.trim();
+            const email = document.getElementById('signupEmail').value.trim();
+            const username = document.getElementById('signupUsername').value.trim();
+            const password = document.getElementById('signupPassword').value;
+            const confirmPassword = document.getElementById('signupConfirmPassword').value;
+            
+            if (!fullName) {
+                document.getElementById('error-fullname').textContent = 'Full name is required';
+                isValid = false;
+            }
+            
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!email) {
+                document.getElementById('error-email').textContent = 'Email is required';
+                isValid = false;
+            } else if (!emailRegex.test(email)) {
+                document.getElementById('error-email').textContent = 'Invalid email format';
+                isValid = false;
+            }
+            
+            if (!username) {
+                document.getElementById('error-username').textContent = 'Username is required';
+                isValid = false;
+            } else if (username.length < 3) {
+                document.getElementById('error-username').textContent = 'Username must be at least 3 characters';
+                isValid = false;
+            }
+            
+            if (!password) {
+                document.getElementById('error-password').textContent = 'Password is required';
+                isValid = false;
+            } else if (password.length < 6) {
+                document.getElementById('error-password').textContent = 'Password must be at least 6 characters';
+                isValid = false;
+            }
+            
+            if (password !== confirmPassword) {
+                document.getElementById('error-confirm').textContent = 'Passwords do not match';
+                isValid = false;
+            }
+            
+            return isValid;
+        }
+    </script>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { 
+            getAuth, 
+            createUserWithEmailAndPassword, 
+            signInWithEmailAndPassword, 
+            signOut, 
+            onAuthStateChanged,
+            updateProfile,
+            updatePassword,
+            reauthenticateWithCredential,
+            EmailAuthProvider
+        } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { 
+            getFirestore, 
+            collection, 
+            query, 
+            where, 
+            orderBy, 
+            getDocs, 
+            getDoc,
+            doc, 
+            addDoc,
+            updateDoc, 
+            deleteDoc,
+            serverTimestamp,
+            onSnapshot,
+            limit,
+            setDoc
+        } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { 
+            getStorage, 
+            ref, 
+            getDownloadURL 
+        } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-storage.js";
+
+        // Updated Firebase configuration with the provided credentials
+        const firebaseConfig = {
+            apiKey: "AIzaSyBCLvhOn_rqiyMmufhEZAzB7hgzS_ezu4s",
+            authDomain: "itconsult-c3642.firebaseapp.com",
+            projectId: "itconsult-c3642",
+            storageBucket: "itconsult-c3642.firebasestorage.app",
+            messagingSenderId: "159619007877",
+            appId: "1:159619007877:web:5a06386a063f675e35f0ec"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const storage = getStorage(app);
+
+        window.auth = auth;
+        window.db = db;
+        window.storage = storage;
+
+        // Global variables
+        window.currentSection = 'dashboard';
+        window.currentSlotMonth = new Date().getMonth();
+        window.currentSlotYear = new Date().getFullYear();
+        window.editingDate = null;
+        window.currentReplyId = null;
+        window.currentNotesId = null;
+        window.currentBookingId = null;
+        window.currentAdmin = null;
+
+        // Email delivery config (set your EmailJS values here)
+        const EMAILJS_CONFIG = {
+            publicKey: '',
+            serviceId: '',
+            templateId: ''
+        };
+
+        function isEmailServiceConfigured() {
+            return Boolean(EMAILJS_CONFIG.publicKey && EMAILJS_CONFIG.serviceId && EMAILJS_CONFIG.templateId);
+        }
+
+        function getContactDisplayName(data = {}) {
+            const fullName = `${data.firstName || ''} ${data.lastName || ''}`.trim();
+            return fullName || data.name || 'Customer';
+        }
+
+        function createContactStatusEmail(status, data = {}) {
+            const name = getContactDisplayName(data);
+            const statusLabel = String(status || '').toLowerCase();
+            const isRead = statusLabel === 'read';
+            const subject = isRead
+                ? 'We reviewed your consultation request'
+                : 'Update on your consultation request';
+            const message = isRead
+                ? `Hi ${name},\n\nYour consultation request has been reviewed by our team. We will get back to you shortly.\n\nThank you,\nNexa Team`
+                : `Hi ${name},\n\nYour consultation request status has been updated to "${statusLabel}".\n\nThank you,\nNexa Team`;
+            return { subject, message };
+        }
+
+        function createAppointmentStatusEmail(status, data = {}, reason = '') {
+            const name = getContactDisplayName(data);
+            const statusLabel = String(status || '').toLowerCase();
+            const prettyStatus = statusLabel.charAt(0).toUpperCase() + statusLabel.slice(1);
+            const appointmentText = data.appointmentDate && data.appointmentTime
+                ? `\nAppointment: ${data.appointmentDate} at ${data.appointmentTime}`
+                : '';
+            const reasonText = reason ? `\nReason: ${reason}` : '';
+            const subject = `Your appointment request is ${prettyStatus}`;
+            const message = `Hi ${name},\n\nYour appointment request has been marked as "${prettyStatus}".${appointmentText}${reasonText}\n\nThank you,\nNexa Team`;
+            return { subject, message };
+        }
+
+        function createApplicationStatusEmail(status, data = {}) {
+            const name = getContactDisplayName(data);
+            const statusLabel = String(status || '').toLowerCase();
+            const role = data.jobTitle || data.position || 'the role';
+            const prettyStatus = statusLabel.charAt(0).toUpperCase() + statusLabel.slice(1);
+            const subject = `Update on your job application - ${role}`;
+            const message = `Hi ${name},\n\nYour application for ${role} has been updated to "${prettyStatus}".\n\nThank you for applying.\nNexa Team`;
+            return { subject, message };
+        }
+
+        async function sendEmailViaEmailJS(payload) {
+            const response = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    publicKey: EMAILJS_CONFIG.publicKey,
+                    service_id: EMAILJS_CONFIG.serviceId,
+                    template_id: EMAILJS_CONFIG.templateId,
+                    template_params: {
+                        to_email: payload.toEmail,
+                        to_name: payload.toName || 'Customer',
+                        subject: payload.subject,
+                        message: payload.message,
+                        record_type: payload.recordType || '',
+                        action_type: payload.actionType || '',
+                        record_id: payload.recordId || '',
+                        admin_email: auth.currentUser?.email || 'admin'
+                    }
+                })
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(errorText || `EmailJS request failed (${response.status})`);
+            }
+        }
+
+        async function sendAndLogEmail(payload) {
+            if (!payload?.toEmail) {
+                return { sent: false, reason: 'No recipient email provided' };
+            }
+
+            const logData = {
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
+                status: 'pending',
+                recipient: payload.toEmail,
+                recipientName: payload.toName || '',
+                subject: payload.subject || '',
+                message: payload.message || '',
+                type: payload.recordType || 'generic',
+                action: payload.actionType || 'update',
+                recordId: payload.recordId || '',
+                sentBy: auth.currentUser?.email || 'admin'
+            };
+
+            const logRef = await addDoc(collection(db, 'emailLogs'), logData);
+
+            if (!isEmailServiceConfigured()) {
+                await updateDoc(logRef, {
+                    status: 'failed',
+                    updatedAt: serverTimestamp(),
+                    error: 'Email service is not configured in admin.html (EMAILJS_CONFIG).'
+                });
+                return { sent: false, reason: 'Email service not configured' };
+            }
+
+            try {
+                await sendEmailViaEmailJS(payload);
+                await updateDoc(logRef, {
+                    status: 'sent',
+                    sentAt: serverTimestamp(),
+                    updatedAt: serverTimestamp()
+                });
+                return { sent: true };
+            } catch (error) {
+                await updateDoc(logRef, {
+                    status: 'failed',
+                    updatedAt: serverTimestamp(),
+                    error: error.message || String(error)
+                });
+                return { sent: false, reason: error.message || String(error) };
+            }
+        }
+
+        // ==================== LOAD FUNCTIONS ====================
+
+        window.loadDashboard = async function() {
+            if (!auth.currentUser) return;
+            
+            try {
+                // Get consultant bookings / consultation requests
+                const contactsQuery = query(collection(db, 'contacts'));
+                const contactsSnap = await getDocs(contactsQuery);
+                const totalContacts = contactsSnap.size;
+                const newContacts = contactsSnap.docs.filter(d => d.data().status === 'new').length;
+                
+                // Get job applications
+                const appsSnap = await getDocs(collection(db, 'applications'));
+                const totalApps = appsSnap.size;
+                const newApps = appsSnap.docs.filter(d => d.data().status === 'new').length;
+                
+                // Get appointments
+                const bookingsQuery = query(collection(db, 'appointments'));
+                const bookingsSnap = await getDocs(bookingsQuery);
+                const totalBookings = bookingsSnap.size;
+                const pendingBookings = bookingsSnap.docs.filter(d => d.data().status === 'pending').length;
+                const acceptedBookings = bookingsSnap.docs.filter(d => d.data().status === 'accepted').length;
+
+                const emailLogsSnap = await getDocs(query(collection(db, 'emailLogs')));
+                const pendingEmails = emailLogsSnap.docs.filter(d => d.data().status === 'pending').length;
+                const failedEmails = emailLogsSnap.docs.filter(d => d.data().status === 'failed').length;
+                
+                const statsHtml = `
+                    <div class="stat-card">
+                        <div class="stat-title"><i class="fas fa-handshake"></i> Book Consultant</div>
+                        <div class="stat-number">${totalContacts}</div>
+                        <div class="stat-desc">${newContacts} new requests</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title"><i class="fas fa-briefcase"></i> Job Applications</div>
+                        <div class="stat-number">${totalApps}</div>
+                        <div class="stat-desc">${newApps} new</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title"><i class="fas fa-calendar-check"></i> Appointments</div>
+                        <div class="stat-number">${totalBookings}</div>
+                        <div class="stat-desc">${pendingBookings} pending · ${acceptedBookings} confirmed</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-title"><i class="fas fa-envelope"></i> Email Logs</div>
+                        <div class="stat-number">${emailLogsSnap.size}</div>
+                        <div class="stat-desc">${pendingEmails} pending · ${failedEmails} failed</div>
+                    </div>
+                `;
+                document.getElementById('statsContainer').innerHTML = statsHtml;
+                
+                await loadRecentActivity();
+            } catch (error) {
+                console.error('Dashboard error:', error);
+                showToast('Failed to load dashboard', 'error');
+            }
+        }
+
+        async function loadRecentActivity() {
+            try {
+                const contactsQuery = query(collection(db, 'contacts'), orderBy('createdAt', 'desc'), limit(5));
+                const appointmentsQuery = query(collection(db, 'appointments'), orderBy('createdAt', 'desc'), limit(5));
+                const appsQuery = query(collection(db, 'applications'), orderBy('createdAt', 'desc'), limit(5));
+                
+                const [contactsSnap, appointmentsSnap, appsSnap] = await Promise.all([
+                    getDocs(contactsQuery),
+                    getDocs(appointmentsQuery),
+                    getDocs(appsQuery)
+                ]);
+                
+                let activities = [];
+                
+                contactsSnap.forEach(doc => {
+                    const data = doc.data();
+                    activities.push({
+                        time: data.createdAt?.toDate() || new Date(),
+                        type: 'Consultant Booking',
+                        name: `${data.firstName || ''} ${data.lastName || ''}`.trim() || 'Unknown',
+                        details: `${data.service || 'Consultation'}${data.appointmentDate ? ` • ${new Date(data.appointmentDate).toLocaleDateString()} ${data.appointmentTime || ''}` : ''}`,
+                        status: data.status || 'new'
+                    });
+                });
+
+                appointmentsSnap.forEach(doc => {
+                    const data = doc.data();
+                    activities.push({
+                        time: data.createdAt?.toDate() || new Date(),
+                        type: 'Appointment',
+                        name: data.name || 'Unknown',
+                        details: data.appointmentDate ?
+                            `Booked: ${new Date(data.appointmentDate).toLocaleDateString()} ${data.appointmentTime || ''}` :
+                            (data.message || 'Appointment Request'),
+                        status: data.status || 'pending'
+                    });
+                });
+                
+                appsSnap.forEach(doc => {
+                    const data = doc.data();
+                    activities.push({
+                        time: data.createdAt?.toDate() || new Date(),
+                        type: 'Job Application',
+                        name: `${data.firstName || ''} ${data.lastName || ''}`.trim() || 'Unknown',
+                        details: data.jobTitle || 'No position',
+                        status: data.status || 'new'
+                    });
+                });
+                
+                activities.sort((a, b) => b.time - a.time);
+                
+                let activityHtml = '';
+                if (activities.length) {
+                    activities.slice(0, 10).forEach(log => {
+                        let statusClass = 'status-new';
+                        if (log.type === 'Appointment') {
+                            if (log.status === 'pending') statusClass = 'status-pending';
+                            else if (log.status === 'accepted') statusClass = 'status-accepted';
+                            else if (log.status === 'rejected') statusClass = 'status-rejected';
+                            else if (log.status === 'hold') statusClass = 'status-hold';
+                            else if (log.status === 'completed') statusClass = 'status-completed';
+                        } else if (log.type === 'Job Application') {
+                            if (log.status === 'reviewed') statusClass = 'status-reviewed';
+                            else if (log.status === 'shortlisted') statusClass = 'status-shortlisted';
+                            else if (log.status === 'accepted') statusClass = 'status-accepted';
+                            else if (log.status === 'rejected') statusClass = 'status-rejected';
+                        } else if (log.type === 'Consultant Booking') {
+                            if (log.status === 'replied') statusClass = 'status-replied';
+                            else if (log.status === 'read') statusClass = 'status-read';
+                        }
+                        
+                        // Determine badge color for type
+                        let typeBadgeClass = 'status-new';
+                        if (log.type === 'Appointment') typeBadgeClass = 'status-pending';
+                        else if (log.type === 'Job Application') typeBadgeClass = 'status-read';
+                        else if (log.type === 'Consultant Booking') typeBadgeClass = 'status-new';
+                        
+                        activityHtml += `
+                            <tr>
+                                <td>${log.time.toLocaleString()}</td>
+                                <td><span class="status-badge ${typeBadgeClass}">${log.type}</span></td>
+                                <td>${log.name}</td>
+                                <td>${log.details}</td>
+                                <td><span class="status-badge ${statusClass}">${log.status}</span></td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    activityHtml = '<tr><td colspan="5" style="text-align: center;">No activity yet</td></tr>';
+                }
+                document.getElementById('activityLogTableBody').innerHTML = activityHtml;
+            } catch (error) {
+                console.error('Activity log error:', error);
+            }
+        }
+
+        window.loadContacts = async function() {
+            if (!auth.currentUser) return;
+            
+            showLoading(true);
+            const filter = document.getElementById('contactFilter').value;
+            
+            try {
+                const q = query(collection(db, 'contacts'), orderBy('createdAt', 'desc'));
+                const querySnapshot = await getDocs(q);
+                
+                let html = '';
+                let newCount = 0;
+                
+                if (!querySnapshot.empty) {
+                    // Apply status filter in JavaScript
+                    const filteredDocs = [];
+                    
+                    querySnapshot.forEach(doc => {
+                        const data = doc.data();
+                        if (!filter || data.status === filter) {
+                            filteredDocs.push({ id: doc.id, data: data });
+                        }
+                        if (data.status === 'new') newCount++;
+                    });
+                    
+                    if (filteredDocs.length > 0) {
+                        filteredDocs.forEach(({ id, data: c }) => {
+                            const date = c.createdAt?.toDate() || new Date();
+                            const fullName = `${c.firstName || ''} ${c.lastName || ''}`.trim() || 'Not provided';
+                            
+                            html += `
+                                <tr>
+                                    <td>${date.toLocaleDateString()} ${date.toLocaleTimeString()}</td>
+                                    <td>${fullName}</td>
+                                    <td>${c.email || '-'}</td>
+                                    <td>${c.phone || '-'}</td>
+                                    <td>${c.company || '-'}</td>
+                                    <td>${c.service || '-'}</td>
+                                    <td>${c.budget || '-'}</td>
+                                    <td>${c.appointmentDate || '-'}</td>
+                                    <td>${c.appointmentTime || '-'}</td>
+                                    <td>${(c.message || c.inquiry || '').substring(0, 50)}${(c.message || c.inquiry || '').length > 50 ? '...' : ''}</td>
+                                    <td><span class="status-badge ${c.status === 'new' ? 'status-new' : c.status === 'read' ? 'status-read' : 'status-replied'}">${c.status || 'new'}</span></td>
+                                    <td>
+                                        ${c.adminReply ? 
+                                            `<div class="reason-text" title="${c.adminReply}">${c.adminReply.substring(0, 30)}${c.adminReply.length > 30 ? '...' : ''}</div>` : 
+                                            '-'}
+                                    </td>
+                                    <td>
+                                        <div class="action-buttons">
+                                            <button class="btn-read" onclick="updateContactStatus('${id}', 'read')" title="Mark as Read">
+                                                <i class="fas fa-check-circle"></i>
+                                            </button>
+                                            <button class="btn-reply" onclick="openReplyModal('${id}')" title="Reply">
+                                                <i class="fas fa-reply"></i>
+                                            </button>
+                                            <i class="fas fa-eye action-icon" onclick="viewDetails('contact', '${id}')" title="View Details"></i>
+                                            <i class="fas fa-trash action-icon" onclick="deleteContact('${id}')" title="Delete"></i>
+                                        </div>
+                                    </td>
+                                </tr>
+                            `;
+                        });
+                    } else {
+                        html = '<tr><td colspan="13" style="text-align: center;">No consultant bookings found</td></tr>';
+                    }
+                } else {
+                    html = '<tr><td colspan="13" style="text-align: center;">No consultant bookings found</td></tr>';
+                }
+                
+                document.getElementById('contactsTableBody').innerHTML = html;
+                document.getElementById('contactBadge').textContent = newCount;
+            } catch (error) {
+                console.error('Load contacts error:', error);
+                document.getElementById('contactsTableBody').innerHTML = '<tr><td colspan="13" style="text-align: center; color: var(--red);">Failed to load: ' + error.message + '</td></tr>';
+            } finally {
+                showLoading(false);
+            }
+        };
+
+        window.loadApplications = async function() {
+            if (!auth.currentUser) return;
+            
+            showLoading(true);
+            const filter = document.getElementById('applicationFilter').value;
+            
+            try {
+                let q = query(collection(db, 'applications'), orderBy('createdAt', 'desc'));
+                
+                if (filter) {
+                    q = query(q, where('status', '==', filter));
+                }
+                
+                const querySnapshot = await getDocs(q);
+                
+                let html = '';
+                let newCount = 0;
+                
+                if (!querySnapshot.empty) {
+                    querySnapshot.forEach(doc => {
+                        const a = doc.data();
+                        const date = a.createdAt?.toDate() || new Date();
+                        const fullName = `${a.firstName || ''} ${a.lastName || ''}`.trim() || 'Unknown';
+                        const resumeUrl = a.resumeUrl || a.resume || null;
+                        const fileName = a.resumeFileName || `resume_${fullName.replace(/\s+/g, '_')}.pdf`;
+                        
+                        if (a.status === 'new') newCount++;
+                        
+                        let statusClass = 'status-new';
+                        if (a.status === 'reviewed') statusClass = 'status-reviewed';
+                        else if (a.status === 'shortlisted') statusClass = 'status-shortlisted';
+                        else if (a.status === 'accepted') statusClass = 'status-accepted';
+                        else if (a.status === 'rejected') statusClass = 'status-rejected';
+                        
+                        html += `
+                            <tr>
+                                <td>${date.toLocaleDateString()} ${date.toLocaleTimeString()}</td>
+                                <td>${fullName}</td>
+                                <td>${a.email || '-'}</td>
+                                <td>${a.phone || '-'}</td>
+                                <td>${a.jobTitle || '-'}</td>
+                                <td>${a.jobDepartment || '-'}</td>
+                                <td>${a.experience || '-'}</td>
+                                <td>
+                                    ${resumeUrl ? 
+                                        `<button class="btn-resume" onclick="openResume('${resumeUrl}', '${fileName}')">
+                                            <i class="fas fa-file-pdf"></i>
+                                        </button>` : 
+                                        '-'}
+                                </td>
+                                <td><span class="domain-badge">${a.domain || 'General'}</span></td>
+                                <td><span class="status-badge ${statusClass}">${a.status || 'new'}</span></td>
+                                <td>
+                                    ${a.adminNotes ? 
+                                        `<div class="reason-text" title="${a.adminNotes}">${a.adminNotes.substring(0, 30)}${a.adminNotes.length > 30 ? '...' : ''}</div>` : 
+                                        '-'}
+                                </td>
+                                <td>
+                                    <div class="action-buttons">
+                                        <button class="btn-review" onclick="openNotesModal('${doc.id}')" title="Add Notes">
+                                            <i class="fas fa-sticky-note"></i>
+                                        </button>
+                                        <i class="fas fa-eye action-icon" onclick="viewDetails('application', '${doc.id}')" title="View Details"></i>
+                                        <i class="fas fa-trash action-icon" onclick="deleteApplication('${doc.id}')" title="Delete"></i>
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    html = '<tr><td colspan="12" style="text-align: center;">No applications found</td></tr>';
+                }
+                document.getElementById('applicationsTableBody').innerHTML = html;
+                document.getElementById('appBadge').textContent = newCount;
+            } catch (error) {
+                console.error('Load applications error:', error);
+                document.getElementById('applicationsTableBody').innerHTML = '<tr><td colspan="12" style="text-align: center; color: var(--red);">Failed to load: ' + error.message + '</td></tr>';
+            } finally {
+                showLoading(false);
+            }
+        };
+
+        window.loadBookings = async function() {
+            if (!auth.currentUser) return;
+            
+            showLoading(true);
+            const filter = document.getElementById('bookingFilter').value;
+            
+            try {
+                const q = query(collection(db, 'appointments'), orderBy('createdAt', 'desc'));
+                const querySnapshot = await getDocs(q);
+                
+                let html = '';
+                let pendingCount = 0;
+                
+                if (!querySnapshot.empty) {
+                    const filteredDocs = [];
+                    
+                    querySnapshot.forEach(doc => {
+                        const data = doc.data();
+                        if (!filter || data.status === filter) {
+                            filteredDocs.push({ id: doc.id, data: data });
+                        }
+                        if (data.status === 'pending') pendingCount++;
+                    });
+                    
+                    if (filteredDocs.length > 0) {
+                        filteredDocs.forEach(({ id, data }) => {
+                            const date = data.createdAt?.toDate() || new Date();
+                            
+                            let statusClass = 'status-pending';
+                            if (data.status === 'accepted') statusClass = 'status-accepted';
+                            else if (data.status === 'rejected') statusClass = 'status-rejected';
+                            else if (data.status === 'hold') statusClass = 'status-hold';
+                            else if (data.status === 'completed') statusClass = 'status-completed';
+                            
+                            const fullName = data.name || 'Not provided';
+                            
+                            let appointmentDate = 'Not provided';
+                            if (data.appointmentDate) {
+                                try {
+                                    appointmentDate = new Date(data.appointmentDate).toLocaleDateString();
+                                } catch {
+                                    appointmentDate = data.appointmentDate;
+                                }
+                            }
+                            
+                            html += `
+                                <tr>
+                                    <td>${date.toLocaleDateString()} ${date.toLocaleTimeString()}</td>
+                                    <td>${fullName}</td>
+                                    <td>${data.email || '-'}</td>
+                                    <td>${data.phone || '-'}</td>
+                                    <td>${data.company || '-'}</td>
+                                    <td>${appointmentDate}</td>
+                                    <td>${data.appointmentTime || '-'}</td>
+                                    <td>${(data.message || '').substring(0, 50)}${(data.message || '').length > 50 ? '...' : ''}</td>
+                                    <td><span class="status-badge ${statusClass}">${data.status || 'pending'}</span></td>
+                                    <td>
+                                        ${data.adminReason ? 
+                                            `<div class="reason-text" title="${data.adminReason}">${data.adminReason.substring(0, 30)}${data.adminReason.length > 30 ? '...' : ''}</div>` : 
+                                            '-'}
+                                    </td>
+                                    <td>
+                                        <div class="action-buttons">
+                                            <button class="btn-accept" onclick="updateBookingStatus('${id}', 'accept')" title="Accept"><i class="fas fa-check"></i></button>
+                                            <button class="btn-reject" onclick="updateBookingStatus('${id}', 'reject')" title="Reject"><i class="fas fa-times"></i></button>
+                                            <button class="btn-hold" onclick="updateBookingStatus('${id}', 'hold')" title="Hold"><i class="fas fa-pause"></i></button>
+                                            <button class="btn-small" style="padding: 4px 8px;" onclick="updateBookingStatus('${id}', 'completed')" title="Complete"><i class="fas fa-check-double"></i></button>
+                                            <i class="fas fa-eye action-icon" onclick="viewDetails('appointment', '${id}')" title="View Details"></i>
+                                            <i class="fas fa-trash action-icon" onclick="deleteBooking('${id}')" title="Delete"></i>
+                                        </div>
+                                    </td>
+                                </tr>
+                            `;
+                        });
+                    } else {
+                        html = '<tr><td colspan="11" style="text-align: center;">No appointment bookings found</td></tr>';
+                    }
+                } else {
+                    html = '<tr><td colspan="11" style="text-align: center;">No appointment bookings found</td></tr>';
+                }
+                
+                document.getElementById('bookingsTableBody').innerHTML = html;
+                document.getElementById('bookingBadge').textContent = pendingCount;
+            } catch (error) {
+                console.error('Load bookings error:', error);
+                document.getElementById('bookingsTableBody').innerHTML = '<tr><td colspan="11" style="text-align: center; color: var(--red);">Failed to load: ' + error.message + '</td></tr>';
+            } finally {
+                showLoading(false);
+            }
+        };
+
+        window.loadEmailLogs = async function() {
+            if (!auth.currentUser) return;
+
+            const filter = document.getElementById('emailLogFilter')?.value || '';
+
+            try {
+                const q = query(collection(db, 'emailLogs'), orderBy('createdAt', 'desc'), limit(100));
+                const querySnapshot = await getDocs(q);
+                let html = '';
+                let pendingCount = 0;
+
+                if (!querySnapshot.empty) {
+                    querySnapshot.forEach(emailDoc => {
+                        const e = emailDoc.data();
+                        if (filter && e.status !== filter) return;
+                        const date = e.createdAt?.toDate() || new Date();
+                        if (e.status === 'pending') pendingCount++;
+
+                        let statusClass = 'status-pending';
+                        if (e.status === 'sent') statusClass = 'status-accepted';
+                        else if (e.status === 'failed') statusClass = 'status-rejected';
+                        else if (e.status === 'pending') statusClass = 'status-hold';
+
+                        html += `
+                            <tr>
+                                <td>${date.toLocaleDateString()} ${date.toLocaleTimeString()}</td>
+                                <td>${e.subject || '-'}</td>
+                                <td>${e.recipient || '-'}</td>
+                                <td>${e.type || '-'}</td>
+                                <td><span class="status-badge ${statusClass}">${e.status || 'pending'}</span></td>
+                                <td>
+                                    ${e.status === 'failed'
+                                        ? `<button class="btn-small" onclick="retrySingleEmail('${emailDoc.id}')"><i class="fas fa-redo"></i> Retry</button>`
+                                        : '-'}
+                                </td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    html = '<tr><td colspan="6" style="text-align: center;">No email logs found</td></tr>';
+                }
+
+                document.getElementById('emailLogsTableBody').innerHTML = html;
+                document.getElementById('emailBadge').textContent = String(pendingCount);
+            } catch (error) {
+                console.error('Error loading email logs:', error);
+                document.getElementById('emailLogsTableBody').innerHTML = '<tr><td colspan="6" style="text-align: center;">Failed to load email logs</td></tr>';
+            }
+        };
+
+        // ==================== STATUS UPDATE FUNCTIONS ====================
+
+        window.updateContactStatus = async function(id, status) {
+            if (!confirm(`Are you sure you want to mark this consultant booking as ${status}?`)) return;
+            
+            showLoading(true);
+            try {
+                const contactRef = doc(db, 'contacts', id);
+                const contactSnap = await getDoc(contactRef);
+                const contactData = contactSnap.exists() ? contactSnap.data() : {};
+
+                await updateDoc(contactRef, {
+                    status: status,
+                    updatedAt: serverTimestamp(),
+                    reviewedBy: auth.currentUser?.email || 'admin'
+                });
+
+                const emailPayload = createContactStatusEmail(status, contactData);
+                const emailResult = await sendAndLogEmail({
+                    toEmail: contactData.email || '',
+                    toName: getContactDisplayName(contactData),
+                    subject: emailPayload.subject,
+                    message: emailPayload.message,
+                    recordType: 'contact',
+                    actionType: `status_${status}`,
+                    recordId: id
+                });
+                
+                showToast(`✅ Booking marked as ${status}`);
+                if (!emailResult.sent) {
+                    showToast(`Status updated, email not sent: ${emailResult.reason}`, 'info');
+                }
+                
+                if (window.currentSection === 'contacts') {
+                    await loadContacts();
+                }
+                await loadEmailLogs();
+                await loadDashboard();
+            } catch (error) {
+                console.error('Update error:', error);
+                showToast('Update failed: ' + error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        };
+
+        window.updateBookingStatus = async function(id, status) {
+            if (!id) {
+                showToast('Invalid booking ID', 'error');
+                return;
+            }
+
+            const normalizedStatus = status === 'accept' ? 'accepted' : status === 'reject' ? 'rejected' : status;
+            
+            let reason = null;
+            
+            if (normalizedStatus === 'rejected' || normalizedStatus === 'hold') {
+                reason = prompt(`Please enter reason for ${normalizedStatus}:`);
+                if (!reason) return;
+            }
+            
+            if (normalizedStatus === 'completed' && !confirm('Mark this appointment as completed?')) {
+                return;
+            }
+            
+            showLoading(true);
+            
+            try {
+                const bookingRef = doc(db, 'appointments', id);
+                const bookingSnap = await getDoc(bookingRef);
+                if (!bookingSnap.exists()) {
+                    showToast('Appointment not found', 'error');
+                    return;
+                }
+                const bookingData = bookingSnap.data();
+
+                const updateData = {
+                    status: normalizedStatus,
+                    updatedAt: serverTimestamp()
+                };
+                
+                if (reason) {
+                    updateData.adminReason = reason;
+                    updateData.reviewedAt = serverTimestamp();
+                    updateData.reviewedBy = auth.currentUser?.email || 'admin';
+                }
+                
+                await updateDoc(bookingRef, updateData);
+
+                const emailPayload = createAppointmentStatusEmail(normalizedStatus, bookingData, reason || '');
+                const emailResult = await sendAndLogEmail({
+                    toEmail: bookingData.email || '',
+                    toName: bookingData.name || getContactDisplayName(bookingData),
+                    subject: emailPayload.subject,
+                    message: emailPayload.message,
+                    recordType: 'appointment',
+                    actionType: `status_${normalizedStatus}`,
+                    recordId: id
+                });
+                
+                showToast(`Appointment ${normalizedStatus} successfully`);
+                if (!emailResult.sent) {
+                    showToast(`Appointment updated, email not sent: ${emailResult.reason}`, 'info');
+                }
+                
+                loadBookings();
+                loadEmailLogs();
+                loadDashboard();
+            } catch (error) {
+                console.error('Update error:', error);
+                showToast('Update failed: ' + error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        };
+
+        // ==================== DELETE FUNCTIONS ====================
+
+        window.deleteContact = async function(id) {
+            if (!confirm('Are you sure you want to delete this consultant booking?')) return;
+            
+            try {
+                await deleteDoc(doc(db, 'contacts', id));
+                showToast('Booking deleted');
+                
+                if (window.currentSection === 'contacts') {
+                    await loadContacts();
+                }
+                await loadDashboard();
+            } catch (error) {
+                console.error('Delete error:', error);
+                showToast('Delete failed', 'error');
+            }
+        };
+
+        window.deleteApplication = async function(id) {
+            if (!confirm('Are you sure you want to delete this application?')) return;
+            
+            try {
+                await deleteDoc(doc(db, 'applications', id));
+                showToast('Application deleted');
+                
+                if (window.currentSection === 'applications') {
+                    await loadApplications();
+                }
+                await loadDashboard();
+            } catch (error) {
+                console.error('Delete error:', error);
+                showToast('Delete failed', 'error');
+            }
+        };
+
+        window.deleteBooking = async function(id) {
+            if (!confirm('Are you sure you want to delete this appointment?')) return;
+            
+            try {
+                await deleteDoc(doc(db, 'appointments', id));
+                showToast('Appointment deleted');
+                loadBookings();
+                loadDashboard();
+            } catch (error) {
+                console.error('Delete error:', error);
+                showToast('Delete failed', 'error');
+            }
+        };
+
+        // ==================== DETAILS VIEW FUNCTION ====================
+
+        window.viewDetails = async function(type, id) {
+            showLoading(true);
+            try {
+                const collectionName = type === 'application' ? 'applications' : type === 'appointment' ? 'appointments' : 'contacts';
+                const docRef = doc(db, collectionName, id);
+                const docSnap = await getDoc(docRef);
+                
+                if (!docSnap.exists()) {
+                    showToast('Document not found', 'error');
+                    return;
+                }
+                
+                const data = docSnap.data();
+                
+                let detailsHtml = '<div class="details-view">';
+                
+                if (type === 'contact') {
+                    detailsHtml += `
+                        <div class="quick-actions">
+                            <button class="btn-read" onclick="updateContactStatus('${id}', 'read'); document.getElementById('detailsModal').style.display='none';">
+                                <i class="fas fa-check-circle"></i> Mark as Read
+                            </button>
+                            <button class="btn-reply" onclick="openReplyModal('${id}'); document.getElementById('detailsModal').style.display='none';">
+                                <i class="fas fa-reply"></i> Reply
+                            </button>
+                            <button class="btn-reject" onclick="deleteContact('${id}'); document.getElementById('detailsModal').style.display='none';">
+                                <i class="fas fa-trash"></i> Delete
+                            </button>
+                        </div>
+                    `;
+                } else if (type === 'appointment') {
+                    detailsHtml += `
+                        <div class="quick-actions">
+                            <button class="btn-accept" onclick="updateBookingStatus('${id}', 'accept'); document.getElementById('detailsModal').style.display='none';">
+                                <i class="fas fa-check"></i> Accept
+                            </button>
+                            <button class="btn-hold" onclick="updateBookingStatus('${id}', 'hold'); document.getElementById('detailsModal').style.display='none';">
+                                <i class="fas fa-pause"></i> Hold
+                            </button>
+                            <button class="btn-reject" onclick="updateBookingStatus('${id}', 'reject'); document.getElementById('detailsModal').style.display='none';">
+                                <i class="fas fa-times"></i> Reject
+                            </button>
+                            <button class="btn-reject" onclick="deleteBooking('${id}'); document.getElementById('detailsModal').style.display='none';">
+                                <i class="fas fa-trash"></i> Delete
+                            </button>
+                        </div>
+                    `;
+                } else if (type === 'application') {
+                    detailsHtml += `
+                        <div class="quick-actions">
+                            <button class="btn-review" onclick="openNotesModal('${id}'); document.getElementById('detailsModal').style.display='none';">
+                                <i class="fas fa-sticky-note"></i> Add Notes
+                            </button>
+                            <button class="btn-accept" onclick="updateApplicationStatus('${id}', 'accepted'); document.getElementById('detailsModal').style.display='none';">
+                                <i class="fas fa-check"></i> Accept
+                            </button>
+                            <button class="btn-reject" onclick="updateApplicationStatus('${id}', 'rejected'); document.getElementById('detailsModal').style.display='none';">
+                                <i class="fas fa-times"></i> Reject
+                            </button>
+                        </div>
+                    `;
+                    
+                    if (data.resumeUrl || data.resume) {
+                        const resumeUrl = data.resumeUrl || data.resume;
+                        const fileName = data.resumeFileName || `resume_${(data.firstName || '')}_${(data.lastName || '')}.pdf`;
+                        detailsHtml += `
+                            <div style="text-align: center; margin: 15px 0;">
+                                <button class="btn-resume" onclick="openResume('${resumeUrl}', '${fileName}')">
+                                    <i class="fas fa-file-pdf"></i> View Resume
+                                </button>
+                            </div>
+                        `;
+                    }
+                }
+                
+                detailsHtml += '<div class="details-grid">';
+                
+                for (let [key, value] of Object.entries(data)) {
+                    if (key === 'id' || key === 'resumeUrl' || key === 'resume' || key === 'resumeFileName' || key === 'adminReply' || key === 'adminNotes' || key === 'adminReason') continue;
+                    
+                    if (value) {
+                        if (value && typeof value === 'object' && value.toDate) {
+                            value = value.toDate().toLocaleString();
+                        }
+                        
+                        const fieldName = key.replace(/_/g, ' ').replace(/([A-Z])/g, ' $1').toLowerCase()
+                            .split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+                        
+                        detailsHtml += `
+                            <div class="detail-item">
+                                <div class="detail-label">${fieldName}</div>
+                                <div class="detail-value">${value || '-'}</div>
+                            </div>
+                        `;
+                    }
+                }
+                
+                if (data.adminReply) {
+                    detailsHtml += `
+                        <div class="detail-item">
+                            <div class="detail-label">Admin Reply</div>
+                            <div class="detail-value">${data.adminReply}</div>
+                        </div>
+                    `;
+                }
+                
+                if (data.adminNotes) {
+                    detailsHtml += `
+                        <div class="detail-item">
+                            <div class="detail-label">Admin Notes</div>
+                            <div class="detail-value">${data.adminNotes}</div>
+                        </div>
+                    `;
+                }
+                
+                if (data.adminReason) {
+                    detailsHtml += `
+                        <div class="detail-item">
+                            <div class="detail-label">Admin Reason</div>
+                            <div class="detail-value">${data.adminReason}</div>
+                        </div>
+                    `;
+                }
+                
+                detailsHtml += '</div></div>';
+                
+                const title = type === 'contact'
+                    ? 'Consultant Booking Details'
+                    : type === 'appointment'
+                        ? 'Appointment Details'
+                        : 'Application Details';
+                
+                document.getElementById('detailsModalTitle').textContent = title;
+                document.getElementById('detailsModalContent').innerHTML = detailsHtml;
+                document.getElementById('detailsModal').style.display = 'flex';
+            } catch (error) {
+                console.error('View details error:', error);
+                showToast('Failed to load details', 'error');
+            } finally {
+                showLoading(false);
+            }
+        };
+
+        window.closeDetailsModal = function() {
+            document.getElementById('detailsModal').style.display = 'none';
+        };
+
+        // ==================== REPLY FUNCTIONS ====================
+
+        window.openReplyModal = async function(id) {
+            window.currentReplyId = id;
+            
+            try {
+                const contactDoc = await getDoc(doc(db, 'contacts', id));
+                if (!contactDoc.exists()) {
+                    showToast('Booking not found', 'error');
+                    return;
+                }
+                
+                const data = contactDoc.data();
+                const fullName = `${data.firstName || ''} ${data.lastName || ''}`.trim();
+                
+                document.getElementById('replyEmail').textContent = data.email || 'No email';
+                document.getElementById('replyName').textContent = fullName || 'Unknown';
+                document.getElementById('replyOriginalMessage').textContent = data.message || data.inquiry || 'No message';
+                document.getElementById('replyMessage').value = '';
+                
+                document.getElementById('replyModal').style.display = 'flex';
+            } catch (error) {
+                console.error('Error loading booking:', error);
+                showToast('Failed to load booking', 'error');
+            }
+        };
+
+        window.closeReplyModal = function() {
+            document.getElementById('replyModal').style.display = 'none';
+            window.currentReplyId = null;
+        };
+
+        window.sendReply = async function() {
+            const reply = document.getElementById('replyMessage').value.trim();
+            
+            if (!reply) {
+                showToast('Please enter a reply message', 'error');
+                return;
+            }
+            
+            if (!window.currentReplyId) {
+                showToast('Booking ID not found', 'error');
+                closeReplyModal();
+                return;
+            }
+            
+            showLoading(true);
+            
+            try {
+                const contactRef = doc(db, 'contacts', window.currentReplyId);
+                const contactSnap = await getDoc(contactRef);
+                if (!contactSnap.exists()) {
+                    showToast('Booking not found', 'error');
+                    closeReplyModal();
+                    return;
+                }
+                const contactData = contactSnap.data();
+
+                await updateDoc(contactRef, {
+                    status: 'replied',
+                    adminReply: reply,
+                    repliedAt: serverTimestamp(),
+                    repliedBy: auth.currentUser?.email || 'admin',
+                    updatedAt: serverTimestamp()
+                });
+                
+                const emailResult = await sendAndLogEmail({
+                    toEmail: contactData.email || '',
+                    toName: getContactDisplayName(contactData),
+                    subject: 'Response to your consultation request',
+                    message: `Hi ${getContactDisplayName(contactData)},\n\n${reply}\n\nRegards,\nNexa Team`,
+                    recordType: 'contact',
+                    actionType: 'admin_reply',
+                    recordId: window.currentReplyId
+                });
+
+                showToast('Reply sent successfully');
+                if (!emailResult.sent) {
+                    showToast(`Reply saved, email not sent: ${emailResult.reason}`, 'info');
+                }
+                closeReplyModal();
+
+                if (window.currentSection === 'contacts') {
+                    await loadContacts();
+                }
+                await loadEmailLogs();
+                await loadDashboard();
+            } catch (error) {
+                console.error('Reply error:', error);
+                showToast('Failed to send reply: ' + error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        };
+
+        // ==================== NOTES FUNCTIONS ====================
+
+        window.openNotesModal = async function(id) {
+            window.currentNotesId = id;
+            
+            try {
+                const appDoc = await getDoc(doc(db, 'applications', id));
+                if (!appDoc.exists()) {
+                    showToast('Application not found', 'error');
+                    return;
+                }
+                
+                const data = appDoc.data();
+                const fullName = `${data.firstName || ''} ${data.lastName || ''}`.trim();
+                
+                document.getElementById('applicantName').textContent = fullName || 'Unknown';
+                document.getElementById('applicantPosition').textContent = data.jobTitle || 'Not specified';
+                document.getElementById('adminNotes').value = data.adminNotes || '';
+                
+                document.getElementById('notesModal').style.display = 'flex';
+            } catch (error) {
+                console.error('Error loading application:', error);
+                showToast('Failed to load application', 'error');
+            }
+        };
+
+        window.closeNotesModal = function() {
+            document.getElementById('notesModal').style.display = 'none';
+            window.currentNotesId = null;
+        };
+
+        window.saveNotes = async function() {
+            const notes = document.getElementById('adminNotes').value.trim();
+            const status = document.getElementById('notesStatusSelect').value;
+            
+            if (!notes) {
+                showToast('Please enter notes', 'error');
+                return;
+            }
+            
+            if (!window.currentNotesId) {
+                showToast('Application ID not found', 'error');
+                closeNotesModal();
+                return;
+            }
+            
+            showLoading(true);
+            
+            try {
+                await updateDoc(doc(db, 'applications', window.currentNotesId), {
+                    adminNotes: notes,
+                    status: status,
+                    reviewedAt: serverTimestamp(),
+                    reviewedBy: auth.currentUser?.email || 'admin',
+                    updatedAt: serverTimestamp()
+                });
+                
+                showToast(`✅ Notes saved and status updated to ${status}`);
+                closeNotesModal();
+                
+                if (window.currentSection === 'applications') {
+                    await loadApplications();
+                }
+                await loadDashboard();
+            } catch (error) {
+                console.error('Notes save error:', error);
+                showToast('Failed to save notes: ' + error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        };
+
+        // ==================== RESUME FUNCTIONS ====================
+
+        window.openResume = async function(resumeUrl, fileName) {
+            if (!resumeUrl) {
+                showToast('No resume available', 'error');
+                return;
+            }
+            
+            try {
+                showLoading(true);
+                
+                let url;
+                if (resumeUrl.includes('firebasestorage')) {
+                    const resumeRef = ref(storage, resumeUrl);
+                    url = await getDownloadURL(resumeRef);
+                } else {
+                    url = resumeUrl;
+                }
+                
+                const frame = document.getElementById('resumeFrame');
+                frame.src = url;
+                
+                const downloadLink = document.getElementById('resumeDownloadLink');
+                downloadLink.href = url;
+                downloadLink.download = fileName || 'resume.pdf';
+                
+                document.getElementById('resumeModal').style.display = 'flex';
+            } catch (error) {
+                console.error('Error loading resume:', error);
+                showToast('Failed to load resume: ' + error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        };
+
+        window.closeResumeModal = function() {
+            document.getElementById('resumeModal').style.display = 'none';
+            document.getElementById('resumeFrame').src = '';
+        };
+
+        // ==================== SLOT MANAGEMENT FUNCTIONS ====================
+
+        window.showAddSlotModal = function() {
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            const day = String(today.getDate()).padStart(2, '0');
+            const dateInput = document.getElementById('slotDate');
+            if (dateInput) {
+                dateInput.value = `${year}-${month}-${day}`;
+            }
+            
+            const container = document.getElementById('timeSlotsContainer');
+            if (container) {
+                container.innerHTML = '';
+                addTimeSlotField();
+                addTimeSlotField();
+            }
+            
+            document.getElementById('addSlotModal').style.display = 'flex';
+        };
+
+        window.closeAddSlotModal = function() {
+            document.getElementById('addSlotModal').style.display = 'none';
+        };
+
+        function parseStoredTime(timeValue = '09:00') {
+            const [rawHour = '09', rawMinute = '00'] = timeValue.split(':');
+            const numericHour = Number(rawHour);
+            const period = numericHour >= 12 ? 'PM' : 'AM';
+            const hour12 = numericHour % 12 || 12;
+
+            return {
+                hour: String(hour12).padStart(2, '0'),
+                inputTime: `${String(hour12).padStart(2, '0')}:${rawMinute.padStart(2, '0')}`,
+                minute: rawMinute.padStart(2, '0'),
+                period
+            };
+        }
+
+        function formatDisplayTime(timeValue) {
+            const { hour, minute, period } = parseStoredTime(timeValue);
+            return `${Number(hour)}:${minute} ${period}`;
+        }
+
+        function getStoredTimeFromGroup(group) {
+            const inputTime = group.querySelector('.time-slot-input')?.value;
+            const period = group.querySelector('.time-period-select')?.value;
+
+            if (!inputTime || !period) return '';
+
+            const [hour, minute] = inputTime.split(':');
+            let hour24 = Number(hour) % 12;
+            if (period === 'PM') {
+                hour24 += 12;
+            }
+
+            return `${String(hour24).padStart(2, '0')}:${minute}`;
+        }
+
+        function createTimeSlotMarkup(timeValue = '09:00') {
+            const { inputTime, period } = parseStoredTime(timeValue);
+
+            return `
+                <input type="time" class="time-slot-input" step="1800" min="01:00" max="12:30" value="${inputTime}">
+                <select class="time-period-select" aria-label="AM or PM">
+                    <option value="AM" ${period === 'AM' ? 'selected' : ''}>AM</option>
+                    <option value="PM" ${period === 'PM' ? 'selected' : ''}>PM</option>
+                </select>
+                <button class="remove-time-btn" type="button" onclick="this.parentElement.remove()">
+                    <i class="fas fa-trash"></i>
+                </button>
+            `;
+        }
+
+        window.addTimeSlotField = function(timeValue = '09:00') {
+            const container = document.getElementById('timeSlotsContainer');
+            if (!container) return;
+            
+            const div = document.createElement('div');
+            div.className = 'time-input-group';
+            div.innerHTML = createTimeSlotMarkup(timeValue);
+            container.appendChild(div);
+        };
+
+        window.saveAvailableSlots = async function() {
+            const date = document.getElementById('slotDate').value;
+            if (!date) {
+                showToast('Please select a date', 'error');
+                return;
+            }
+            
+            const timeGroups = document.querySelectorAll('#timeSlotsContainer .time-input-group');
+            const slots = [];
+            
+            timeGroups.forEach(group => {
+                const timeValue = getStoredTimeFromGroup(group);
+                if (timeValue) {
+                    slots.push(timeValue);
+                }
+            });
+            
+            if (slots.length === 0) {
+                showToast('Please add at least one time slot', 'error');
+                return;
+            }
+            
+            showLoading(true);
+            
+            try {
+                if (!auth.currentUser) {
+                    showToast('You must be logged in to save slots', 'error');
+                    return;
+                }
+                
+                const docRef = doc(db, 'availableSlots', date);
+                const docSnap = await getDoc(docRef);
+                
+                if (docSnap.exists()) {
+                    await updateDoc(docRef, {
+                        slots: slots,
+                        updatedAt: serverTimestamp(),
+                        updatedBy: auth.currentUser?.uid
+                    });
+                    showToast('Available slots updated successfully');
+                } else {
+                    await setDoc(docRef, {
+                        date: date,
+                        slots: slots,
+                        createdAt: serverTimestamp(),
+                        createdBy: auth.currentUser?.uid
+                    });
+                    showToast('Available slots saved successfully');
+                }
+                
+                closeAddSlotModal();
+                loadSlotManagement();
+            } catch (error) {
+                console.error('Error saving slots:', error);
+                showToast('Failed to save slots: ' + error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        };
+
+        window.loadSlotManagement = async function() {
+            if (!auth.currentUser) return;
+            
+            const monthYear = document.getElementById('slotMonthYear');
+            const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
+                               'July', 'August', 'September', 'October', 'November', 'December'];
+            monthYear.textContent = `${monthNames[currentSlotMonth]} ${currentSlotYear}`;
+            
+            try {
+                const startDate = `${currentSlotYear}-${String(currentSlotMonth + 1).padStart(2, '0')}-01`;
+                const endDate = `${currentSlotYear}-${String(currentSlotMonth + 1).padStart(2, '0')}-31`;
+                
+                const q = query(
+                    collection(db, 'availableSlots'),
+                    where('date', '>=', startDate),
+                    where('date', '<=', endDate)
+                );
+                
+                const querySnapshot = await getDocs(q);
+                const slotsData = {};
+                
+                querySnapshot.forEach(doc => {
+                    slotsData[doc.id] = doc.data().slots || [];
+                });
+                
+                const datesWithSlots = Object.keys(slotsData).sort();
+                
+                let html = '';
+                
+                if (datesWithSlots.length === 0) {
+                    html = `
+                        <div style="grid-column: 1/-1; text-align: center; padding: 40px; background: var(--card2); border-radius: 12px; border: 1px dashed var(--border);">
+                            <i class="fas fa-calendar-times" style="font-size: 48px; color: var(--muted); margin-bottom: 15px;"></i>
+                            <h3 style="color: var(--muted); margin-bottom: 10px;">No Available Slots</h3>
+                            <p style="color: var(--muted); margin-bottom: 20px;">There are no available slots for ${monthNames[currentSlotMonth]} ${currentSlotYear}</p>
+                            <button class="btn-small" onclick="showAddSlotModal()">
+                                <i class="fas fa-plus"></i> Add Time Slots
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    datesWithSlots.forEach(dateStr => {
+                        const daySlots = slotsData[dateStr] || [];
+                        const date = new Date(dateStr);
+                        const dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
+                        
+                        html += `
+                            <div class="slot-card" onclick="editSlotsForDate('${dateStr}')">
+                                <div class="slot-header">
+                                    <span class="slot-date">
+                                        <i class="fas fa-calendar-day" style="margin-right: 5px;"></i>
+                                        ${dayName}, ${dateStr}
+                                    </span>
+                                    <span class="slot-count status-badge ${daySlots.length > 0 ? 'status-accepted' : 'status-rejected'}">
+                                        ${daySlots.length} slot${daySlots.length !== 1 ? 's' : ''}
+                                    </span>
+                                </div>
+                                <div class="slot-times">
+                                    <i class="fas fa-clock" style="margin-right: 5px; color: var(--gold);"></i>
+                                    ${daySlots.slice(0, 3).map(time => 
+                                        `<span style="background: var(--card); padding: 2px 8px; border-radius: 4px; margin-right: 5px; display: inline-block; margin-bottom: 3px;">${formatDisplayTime(time)}</span>`
+                                    ).join('')}
+                                    ${daySlots.length > 3 ? 
+                                        `<span style="background: var(--gold-dim); color: var(--gold); padding: 2px 8px; border-radius: 4px; font-size: 0.7rem;">+${daySlots.length - 3} more</span>` 
+                                        : ''}
+                                </div>
+                                <div style="margin-top: 10px; font-size: 0.7rem; color: var(--muted); text-align: right;">
+                                    <i class="fas fa-edit"></i> Click to edit
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+                
+                document.getElementById('slotsManagement').innerHTML = html;
+            } catch (error) {
+                console.error('Error loading slot management:', error);
+                document.getElementById('slotsManagement').innerHTML = `
+                    <div style="grid-column: 1/-1; text-align: center; padding: 40px; background: var(--card2); border-radius: 12px;">
+                        <i class="fas fa-exclamation-triangle" style="font-size: 48px; color: var(--red); margin-bottom: 15px;"></i>
+                        <h3 style="color: var(--muted);">Failed to Load Slots</h3>
+                        <p style="color: var(--muted); margin-bottom: 20px;">${error.message}</p>
+                        <button class="btn-small" onclick="loadSlotManagement()">
+                            <i class="fas fa-redo"></i> Try Again
+                        </button>
+                    </div>
+                `;
+            }
+        };
+
+        window.changeSlotMonth = function(delta) {
+            currentSlotMonth += delta;
+            if (currentSlotMonth < 0) {
+                currentSlotMonth = 11;
+                currentSlotYear--;
+            } else if (currentSlotMonth > 11) {
+                currentSlotMonth = 0;
+                currentSlotYear++;
+            }
+            loadSlotManagement();
+        };
+
+        window.editSlotsForDate = async function(date) {
+            editingDate = date;
+            
+            try {
+                const docRef = doc(db, 'availableSlots', date);
+                const docSnap = await getDoc(docRef);
+                
+                const slots = docSnap.exists() ? docSnap.data().slots : [];
+                
+                document.getElementById('editSlotDate').innerHTML = `<i class="fas fa-calendar"></i> ${date}`;
+                
+                const container = document.getElementById('editTimeSlotsContainer');
+                container.innerHTML = '';
+                
+                if (slots.length > 0) {
+                    slots.forEach((slot) => {
+                        addEditTimeSlotField(slot);
+                    });
+                } else {
+                    addEditTimeSlotField();
+                }
+                
+                document.getElementById('editSlotModal').style.display = 'flex';
+            } catch (error) {
+                console.error('Error loading slots for edit:', error);
+                showToast('Failed to load slots', 'error');
+            }
+        };
+
+        window.addEditTimeSlotField = function(timeValue = '09:00') {
+            const container = document.getElementById('editTimeSlotsContainer');
+            const div = document.createElement('div');
+            div.className = 'time-input-group';
+            div.innerHTML = createTimeSlotMarkup(timeValue);
+            container.appendChild(div);
+        };
+
+        window.closeEditSlotModal = function() {
+            document.getElementById('editSlotModal').style.display = 'none';
+            editingDate = null;
+        };
+
+        window.updateAvailableSlots = async function() {
+            if (!editingDate) return;
+            
+            const timeGroups = document.querySelectorAll('#editTimeSlotsContainer .time-input-group');
+            const slots = [];
+            
+            timeGroups.forEach(group => {
+                const timeValue = getStoredTimeFromGroup(group);
+                if (timeValue) {
+                    slots.push(timeValue);
+                }
+            });
+            
+            showLoading(true);
+            
+            try {
+                if (slots.length > 0) {
+                    await setDoc(doc(db, 'availableSlots', editingDate), {
+                        date: editingDate,
+                        slots: slots,
+                        updatedAt: serverTimestamp(),
+                        updatedBy: auth.currentUser?.uid
+                    });
+                    showToast('Slots updated successfully');
+                } else {
+                    await deleteDoc(doc(db, 'availableSlots', editingDate));
+                    showToast('Slots deleted successfully');
+                }
+                
+                closeEditSlotModal();
+                loadSlotManagement();
+            } catch (error) {
+                console.error('Error updating slots:', error);
+                showToast('Failed to update slots: ' + error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        };
+
+        // ==================== AUTH FUNCTIONS ====================
+
+        window.handleSignup = async function() {
+            if (!validateSignupForm()) return;
+            
+            showLoading(true);
+            
+            const email = document.getElementById('signupEmail').value.trim();
+            const password = document.getElementById('signupPassword').value;
+            const fullName = document.getElementById('signupFullName').value.trim();
+            const username = document.getElementById('signupUsername').value.trim();
+            
+            try {
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                const user = userCredential.user;
+                
+                await updateProfile(user, {
+                    displayName: fullName
+                });
+                
+                await setDoc(doc(db, 'admins', user.uid), {
+                    uid: user.uid,
+                    fullName: fullName,
+                    username: username,
+                    email: email,
+                    role: 'admin',
+                    createdAt: serverTimestamp(),
+                    lastLogin: serverTimestamp()
+                });
+                
+                showToast('Account created successfully! Logging you in...');
+            } catch (error) {
+                console.error('Signup error:', error);
+                showToast(error.message || 'Signup failed', 'error');
+                showLoading(false);
+            }
+        };
+
+        window.handleLogin = async function() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+
+            if (!email || !password) {
+                showToast('Please fill all fields', 'error');
+                return;
+            }
+
+            showLoading(true);
+            
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+                showToast('Login successful!');
+            } catch (error) {
+                console.error('Login error:', error);
+                showToast(error.message || 'Login failed', 'error');
+                showLoading(false);
+            }
+        };
+
+        window.logout = async function() {
+            try {
+                await signOut(auth);
+                showToast('Logged out successfully');
+            } catch (error) {
+                console.error('Logout error:', error);
+                showToast('Logout failed', 'error');
+            }
+        };
+
+        // ==================== PROFILE FUNCTIONS ====================
+
+        window.updateProfile = async function() {
+            const fullName = document.getElementById('profileFullName').value.trim();
+            
+            if (!fullName) {
+                showToast('Name is required', 'error');
+                return;
+            }
+            
+            showLoading(true);
+            try {
+                await updateProfile(auth.currentUser, {
+                    displayName: fullName
+                });
+                
+                await updateDoc(doc(db, 'admins', auth.currentUser.uid), {
+                    fullName: fullName
+                });
+                
+                showToast('Profile updated successfully');
+                window.currentAdmin.fullName = fullName;
+                localStorage.setItem('adminData', JSON.stringify(window.currentAdmin));
+                updateAdminInfo();
+            } catch (error) {
+                console.error('Profile update error:', error);
+                showToast(error.message || 'Update failed', 'error');
+            } finally {
+                showLoading(false);
+            }
+        };
+
+        window.changePassword = async function() {
+            const currentPassword = document.getElementById('currentPassword').value;
+            const newPassword = document.getElementById('newPassword').value;
+            const confirmPassword = document.getElementById('confirmNewPassword').value;
+            
+            if (!currentPassword || !newPassword || !confirmPassword) {
+                showToast('All fields are required', 'error');
+                return;
+            }
+            
+            if (newPassword !== confirmPassword) {
+                showToast('New passwords do not match', 'error');
+                return;
+            }
+            
+            if (newPassword.length < 6) {
+                showToast('Password must be at least 6 characters', 'error');
+                return;
+            }
+            
+            showLoading(true);
+            try {
+                const credential = EmailAuthProvider.credential(auth.currentUser.email, currentPassword);
+                await reauthenticateWithCredential(auth.currentUser, credential);
+                
+                await updatePassword(auth.currentUser, newPassword);
+                
+                showToast('Password changed successfully');
+                document.getElementById('currentPassword').value = '';
+                document.getElementById('newPassword').value = '';
+                document.getElementById('confirmNewPassword').value = '';
+            } catch (error) {
+                console.error('Password change error:', error);
+                showToast(error.message || 'Password change failed', 'error');
+            } finally {
+                showLoading(false);
+            }
+        };
+
+        window.showProfileModal = function() {
+            document.getElementById('profileModal').style.display = 'flex';
+        };
+
+        window.closeProfileModal = function() {
+            document.getElementById('profileModal').style.display = 'none';
+        };
+
+        function updateAdminInfo() {
+            if (window.currentAdmin) {
+                document.getElementById('adminName').textContent = window.currentAdmin.fullName || window.currentAdmin.email || 'Admin';
+                document.getElementById('adminRole').textContent = window.currentAdmin.role || 'admin';
+                
+                document.getElementById('profileFullName').value = window.currentAdmin.fullName || '';
+                document.getElementById('profileEmail').value = window.currentAdmin.email || '';
+                document.getElementById('profileUsername').value = window.currentAdmin.username || '';
+            }
+        }
+
+        // ==================== SECTION NAVIGATION ====================
+
+        window.showSection = function(section) {
+            window.currentSection = section;
+            
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+            
+            document.getElementById('dashboardSection').style.display = 'none';
+            document.getElementById('contactsSection').style.display = 'none';
+            document.getElementById('applicationsSection').style.display = 'none';
+            document.getElementById('bookingsSection').style.display = 'none';
+            document.getElementById('emailLogsSection').style.display = 'none';
+            
+            let title = 'Dashboard';
+            if (section === 'dashboard') {
+                document.getElementById('dashboardSection').style.display = 'block';
+                title = 'Dashboard';
+                loadDashboard();
+            } else if (section === 'contacts') {
+                document.getElementById('contactsSection').style.display = 'block';
+                title = 'Book Consultant';
+                loadContacts();
+            } else if (section === 'applications') {
+                document.getElementById('applicationsSection').style.display = 'block';
+                title = 'Job Applications';
+                loadApplications();
+            } else if (section === 'bookings') {
+                document.getElementById('bookingsSection').style.display = 'block';
+                title = 'Appointments';
+                loadBookings();
+                loadSlotManagement();
+            } else if (section === 'emailLogs') {
+                document.getElementById('emailLogsSection').style.display = 'block';
+                title = 'Email Logs';
+                loadEmailLogs();
+            }
+            
+            document.getElementById('pageTitle').textContent = title;
+            
+            const mainContent = document.querySelector('.admin-main');
+            if (mainContent) {
+                mainContent.scrollTo({
+                    top: 0,
+                    behavior: 'smooth'
+                });
+            }
+        };
+
+        // ==================== AUTH STATE HANDLER ====================
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                console.log('User is signed in:', user);
+                
+                const loadUserData = async () => {
+                    try {
+                        const userDoc = await getDoc(doc(db, 'admins', user.uid));
+                        if (userDoc.exists()) {
+                            window.currentAdmin = {
+                                uid: user.uid,
+                                email: user.email,
+                                ...userDoc.data()
+                            };
+                        } else {
+                            window.currentAdmin = {
+                                uid: user.uid,
+                                email: user.email,
+                                fullName: user.displayName || 'Admin',
+                                username: user.email.split('@')[0],
+                                role: 'admin',
+                                createdAt: new Date()
+                            };
+                            
+                            await setDoc(doc(db, 'admins', user.uid), {
+                                uid: user.uid,
+                                fullName: user.displayName || 'Admin',
+                                username: user.email.split('@')[0],
+                                email: user.email,
+                                role: 'admin',
+                                createdAt: serverTimestamp()
+                            });
+                        }
+                        
+                        localStorage.setItem('adminData', JSON.stringify(window.currentAdmin));
+                        
+                        document.getElementById('authContainer').style.display = 'none';
+                        document.getElementById('sidebar').style.display = 'block';
+                        document.getElementById('mainContent').style.display = 'block';
+                        
+                        updateAdminInfo();
+                        loadDashboard();
+                        setupRealtimeListeners();
+                        showLoading(false);
+                    } catch (error) {
+                        console.error('Error loading user data:', error);
+                        showLoading(false);
+                    }
+                };
+                
+                loadUserData();
+            } else {
+                console.log('User is signed out');
+                document.getElementById('authContainer').style.display = 'flex';
+                document.getElementById('sidebar').style.display = 'none';
+                document.getElementById('mainContent').style.display = 'none';
+                localStorage.removeItem('adminData');
+                showLoading(false);
+            }
+        });
+
+        // Setup real-time listeners
+        function setupRealtimeListeners() {
+            // Consultant bookings listener (contacts without appointments)
+            onSnapshot(collection(db, 'contacts'), (snapshot) => {
+                const consultantBookings = snapshot.docs.filter(doc => !doc.data().appointmentDate && doc.data().status === 'new').length;
+                document.getElementById('contactBadge').textContent = consultantBookings;
+                if (window.currentSection === 'contacts') loadContacts();
+                
+                const pendingAppointments = snapshot.docs.filter(doc => doc.data().appointmentDate && doc.data().status === 'pending').length;
+                document.getElementById('bookingBadge').textContent = pendingAppointments;
+            });
+
+            // Applications listener
+            onSnapshot(collection(db, 'applications'), (snapshot) => {
+                const newApps = snapshot.docs.filter(doc => doc.data().status === 'new').length;
+                document.getElementById('appBadge').textContent = newApps;
+                if (window.currentSection === 'applications') loadApplications();
+            });
+
+            // Slots listener
+            onSnapshot(collection(db, 'availableSlots'), (snapshot) => {
+                if (window.currentSection === 'bookings') {
+                    loadSlotManagement();
+                }
+            });
+
+            // Email logs listener
+            onSnapshot(collection(db, 'emailLogs'), () => {
+                if (window.currentSection === 'emailLogs') {
+                    loadEmailLogs();
+                }
+            });
+        }
+
+        // ==================== EXPORT FUNCTIONS ====================
+
+        window.exportContacts = function() {
+            showToast('Export feature coming soon!', 'info');
+        };
+
+        window.exportApplications = function() {
+            showToast('Export feature coming soon!', 'info');
+        };
+
+        window.exportBookings = function() {
+            showToast('Export feature coming soon!', 'info');
+        };
+
+        window.retrySingleEmail = async function(logId) {
+            showLoading(true);
+            try {
+                const logRef = doc(db, 'emailLogs', logId);
+                const logSnap = await getDoc(logRef);
+                if (!logSnap.exists()) {
+                    showToast('Email log not found', 'error');
+                    return;
+                }
+                const logData = logSnap.data();
+
+                if (!isEmailServiceConfigured()) {
+                    showToast('Email service is not configured in EMAILJS_CONFIG', 'error');
+                    return;
+                }
+
+                await updateDoc(logRef, { status: 'pending', updatedAt: serverTimestamp(), error: '' });
+                await sendEmailViaEmailJS({
+                    toEmail: logData.recipient,
+                    toName: logData.recipientName,
+                    subject: logData.subject,
+                    message: logData.message,
+                    recordType: logData.type,
+                    actionType: logData.action,
+                    recordId: logData.recordId
+                });
+                await updateDoc(logRef, { status: 'sent', sentAt: serverTimestamp(), updatedAt: serverTimestamp() });
+                showToast('Email retried successfully');
+                await loadEmailLogs();
+            } catch (error) {
+                console.error('Retry email error:', error);
+                showToast('Retry failed: ' + error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        };
+
+        window.retryFailedEmails = async function() {
+            showLoading(true);
+            try {
+                const failedQuery = query(collection(db, 'emailLogs'), where('status', '==', 'failed'), orderBy('createdAt', 'desc'), limit(20));
+                const failedSnap = await getDocs(failedQuery);
+                if (failedSnap.empty) {
+                    showToast('No failed emails to retry', 'info');
+                    return;
+                }
+
+                if (!isEmailServiceConfigured()) {
+                    showToast('Email service is not configured in EMAILJS_CONFIG', 'error');
+                    return;
+                }
+
+                let successCount = 0;
+                for (const failedDoc of failedSnap.docs) {
+                    const logData = failedDoc.data();
+                    try {
+                        await updateDoc(doc(db, 'emailLogs', failedDoc.id), { status: 'pending', updatedAt: serverTimestamp(), error: '' });
+                        await sendEmailViaEmailJS({
+                            toEmail: logData.recipient,
+                            toName: logData.recipientName,
+                            subject: logData.subject,
+                            message: logData.message,
+                            recordType: logData.type,
+                            actionType: logData.action,
+                            recordId: logData.recordId
+                        });
+                        await updateDoc(doc(db, 'emailLogs', failedDoc.id), { status: 'sent', sentAt: serverTimestamp(), updatedAt: serverTimestamp() });
+                        successCount++;
+                    } catch (retryError) {
+                        await updateDoc(doc(db, 'emailLogs', failedDoc.id), {
+                            status: 'failed',
+                            updatedAt: serverTimestamp(),
+                            error: retryError.message || String(retryError)
+                        });
+                    }
+                }
+
+                showToast(`Retried failed emails. Sent: ${successCount}`);
+                await loadEmailLogs();
+            } catch (error) {
+                console.error('Retry failed emails error:', error);
+                showToast('Retry failed: ' + error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        };
+
+        // Application status update
+        window.updateApplicationStatus = async function(id, status) {
+            if (!confirm(`Are you sure you want to mark this application as ${status}?`)) return;
+            
+            showLoading(true);
+            try {
+                const appRef = doc(db, 'applications', id);
+                const appDoc = await getDoc(appRef);
+                if (!appDoc.exists()) {
+                    showToast('Application not found', 'error');
+                    return;
+                }
+                const appData = appDoc.data();
+                
+                await updateDoc(appRef, {
+                    status: status,
+                    updatedAt: serverTimestamp(),
+                    reviewedBy: auth.currentUser?.email || 'admin'
+                });
+
+                const emailPayload = createApplicationStatusEmail(status, appData);
+                const emailResult = await sendAndLogEmail({
+                    toEmail: appData.email || '',
+                    toName: getContactDisplayName(appData),
+                    subject: emailPayload.subject,
+                    message: emailPayload.message,
+                    recordType: 'application',
+                    actionType: `status_${status}`,
+                    recordId: id
+                });
+                
+                showToast(`Application marked as ${status}`);
+                if (!emailResult.sent) {
+                    showToast(`Application updated, email not sent: ${emailResult.reason}`, 'info');
+                }
+                
+                if (window.currentSection === 'applications') {
+                    await loadApplications();
+                }
+                await loadEmailLogs();
+                await loadDashboard();
+            } catch (error) {
+                console.error('Update error:', error);
+                showToast('Update failed: ' + error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        };
+    </script>
+</body>
+</html>
+
